@@ -1,0 +1,2944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Asset | NEXUS TRADE</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 6%, rgba(56, 189, 248, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(37, 99, 235, 0.42) 0%, transparent 48%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.25) 0%, transparent 52%),
+        linear-gradient(180deg, #eef6ff 0%, #dbeafe 42%, #eff6ff 78%, #e2e8f0 100%);
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-scene svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .withdraw-bg-dim {
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      background: rgba(7, 19, 44, 0.38);
+      backdrop-filter: blur(1.5px);
+      display: none;
+      pointer-events: none;
+    }
+
+    .withdraw-bg-dim.active {
+      display: block;
+    }
+
+    .app-viewport {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(7px, 1vh, 11px) clamp(8px, 2vw, 12px);
+      gap: clamp(6px, 0.9vh, 10px);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      height: clamp(40px, 5.2vh, 48px);
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-mini svg {
+      width: clamp(32px, 4.4vw, 38px);
+      height: clamp(28px, 3.8vw, 32px);
+      filter: drop-shadow(0 2px 4px rgba(180, 83, 9, 0.35));
+    }
+
+    .brand-mini-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.94;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(16px, 4.3vw, 21px);
+      letter-spacing: 0.4px;
+    }
+
+    .brand-mini-text span:first-child {
+      color: #0b192c;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .brand-mini-text span:last-child {
+      background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 1px rgba(120, 53, 15, 0.35));
+    }
+
+    .top-icons {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .admin-panel-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 2px solid #f59e0b;
+      color: #fbbf24;
+      border-radius: 999px;
+      height: clamp(33px, 4.4vh, 39px);
+      padding: 0 11px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      white-space: nowrap;
+    }
+
+    .admin-panel-btn.hidden {
+      display: none;
+    }
+
+    .icon-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 50%;
+      width: clamp(35px, 4.6vh, 41px);
+      height: clamp(35px, 4.6vh, 41px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      color: #fbbf24;
+    }
+
+    .icon-btn svg {
+      width: clamp(16px, 2.2vh, 19px);
+      height: clamp(16px, 2.2vh, 19px);
+      fill: #fbbf24;
+      color: #fbbf24;
+      display: block;
+    }
+
+    .icon-btn.globe-btn svg {
+      fill: none;
+      stroke: #fbbf24;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: -4px;
+      right: -3px;
+      background: linear-gradient(180deg, #f43f5e 0%, #dc2626 100%);
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 900;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.55);
+    }
+
+    .notification-badge.hidden {
+      display: none;
+    }
+
+    .global-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 620;
+      background: rgba(7, 19, 44, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .global-modal-backdrop.open {
+      display: flex;
+    }
+
+    .global-modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88dvh;
+      background: linear-gradient(180deg, #0c44a3 0%, #071b46 58%, #051026 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #f8fafc;
+      box-shadow: 0 14px 36px rgba(7, 19, 44, 0.65);
+      overflow-y: auto;
+    }
+
+    .global-banner-box {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, #e0f2fe 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #0f172a;
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    .global-banner-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .global-banner-heading {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #0b3b8c;
+      line-height: 1.3;
+    }
+
+    .global-verified-pill {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      border: 1px solid #d97706;
+      color: #120c04;
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .global-banner-sub {
+      font-size: 10.5px;
+      color: #334155;
+      line-height: 1.48;
+      font-weight: 600;
+    }
+
+    .global-section-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fbbf24;
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    .global-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .global-milestone-item {
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      border: 1px solid #93c5fd;
+      border-left: 4px solid #f59e0b;
+      border-radius: 11px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #0f172a;
+    }
+
+    .global-ms-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.8px;
+      font-weight: 900;
+      color: #0b3b8c;
+    }
+
+    .global-ms-year {
+      color: #b45309;
+      font-size: 9px;
+      font-weight: 900;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 99px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+
+    .global-ms-desc {
+      font-size: 10px;
+      color: #334155;
+      line-height: 1.44;
+      font-weight: 600;
+    }
+
+    .journey-closing-card {
+      background: linear-gradient(180deg, #0b4a9f 0%, #072658 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #f8fafc;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35);
+    }
+
+    .journey-closing-text {
+      font-size: 10.3px;
+      line-height: 1.48;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .journey-closing-highlight {
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #fde047;
+      font-weight: 900;
+      border-top: 1px dashed rgba(251, 191, 36, 0.45);
+      padding-top: 7px;
+      text-align: center;
+    }
+
+    .notif-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(7, 19, 44, 0.76);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .notif-modal-backdrop.open {
+      display: flex;
+    }
+
+    .notif-modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 86dvh;
+      background: linear-gradient(180deg, #0b3b8c 0%, #071b46 55%, #06122c 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #f8fafc;
+      box-shadow: 0 14px 36px rgba(7, 19, 44, 0.65);
+    }
+
+    .notif-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+      padding-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .notif-modal-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #fbbf24;
+    }
+
+    .notif-close-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      border-radius: 9px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .notif-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 2px;
+    }
+
+    .notif-empty-state {
+      padding: 26px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #dbeafe;
+    }
+
+    .notif-item-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #e0f2fe 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: #0f172a;
+    }
+
+    .notif-item-img {
+      width: 100%;
+      height: auto;
+      max-height: none;
+      object-fit: contain;
+      border-radius: 9px;
+      border: 1.5px solid #d97706;
+      background: #071b46;
+      display: block;
+    }
+
+    .notif-item-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #0b3b8c;
+    }
+
+    .notif-item-msg {
+      font-size: 11.5px;
+      color: #1e293b;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .notif-item-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .notif-item-meta {
+      font-size: 9px;
+      color: #475569;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .notif-brand-link {
+      color: #b45309;
+      font-weight: 900;
+    }
+
+    .notif-action-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .notif-action-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 10.5px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .notif-action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .notif-save-btn {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      color: #ffffff;
+    }
+
+    .notif-copy-btn {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      color: #120c04;
+    }
+
+    .workspace-stack {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .asset-scroll-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      overflow-y: auto;
+      gap: clamp(7px, 1.1vh, 10px);
+      padding-right: 1px;
+      min-height: 0;
+    }
+
+    .asset-scroll-area.dimmed-bg {
+      opacity: 0.45;
+      pointer-events: none;
+      filter: blur(0.6px);
+    }
+
+    .asset-balance-card {
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 62%, #05132d 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 15px;
+      padding: clamp(13px, 1.9vh, 17px) 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 5px 15px rgba(11, 59, 140, 0.28), inset 0 1.5px 0 rgba(254, 240, 138, 0.65);
+      flex-shrink: 0;
+    }
+
+    .ab-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .coin-logo {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 21px;
+      color: #120c04;
+      border: 2px solid #fef08a;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+    }
+
+    .ab-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #bae6fd;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .ab-value {
+      font-size: clamp(22px, 6vw, 27px);
+      font-weight: 900;
+      color: #4ade80;
+      text-shadow: 0 0 10px rgba(74, 222, 128, 0.35);
+      margin-top: 2px;
+    }
+
+    .ab-level-box {
+      background: #051126;
+      border: 1.5px solid rgba(251, 191, 36, 0.6);
+      border-radius: 11px;
+      padding: 6px 11px;
+      text-align: center;
+    }
+
+    .ab-level-box.plan-active {
+      border-color: #4ade80;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.3);
+    }
+
+    .ab-level-title {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .ab-level-sub {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #dbeafe;
+      margin-top: 2px;
+    }
+
+    .action-buttons-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-action {
+      border-radius: 12px;
+      padding: clamp(10px, 1.4vh, 13px) 8px;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(11.5px, 3vw, 13.5px);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(11, 59, 140, 0.25);
+    }
+
+    .btn-deposit {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      border: 1.5px solid #bbf7d0;
+      color: #ffffff;
+    }
+
+    .btn-withdraw {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border: 1.5px solid #fef08a;
+      color: #ffffff;
+    }
+
+    .section-header-title {
+      font-size: clamp(11.5px, 3vw, 13px);
+      font-weight: 900;
+      color: #0b192c;
+      padding: 1px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .history-filter-card {
+      background: linear-gradient(180deg, #0c52b5 0%, #072861 52%, #04132e 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 16px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow:
+        0 6px 16px rgba(7, 27, 97, 0.34),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.72);
+      flex-shrink: 0;
+    }
+
+    .filter-funnel-icon {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 2px 4px rgba(245, 158, 11, 0.45));
+    }
+
+    .filter-funnel-icon svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .filter-col-category {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 96px;
+      flex: 0 0 auto;
+    }
+
+    .filter-col-label {
+      font-size: 10px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .filter-select-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .filter-category-select {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background: linear-gradient(180deg, #0b4a9f 0%, #051c45 100%);
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 5px 24px 5px 9px;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .filter-category-select:focus {
+      outline: none;
+      border-color: #facc15;
+    }
+
+    .filter-category-select option {
+      background: #071b46;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .filter-chevron {
+      position: absolute;
+      right: 7px;
+      pointer-events: none;
+      color: #fde047;
+      font-size: 9px;
+      font-weight: 900;
+    }
+
+    .filter-divider {
+      width: 2px;
+      align-self: stretch;
+      background: linear-gradient(180deg, rgba(254, 240, 138, 0.25), #f59e0b 50%, rgba(254, 240, 138, 0.25));
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+
+    .filter-col-dates {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .filter-dates-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .date-pill-btn {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(180deg, #0b4a9f 0%, #051c45 100%);
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 5px 6px;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .date-pill-btn.active-date {
+      border-color: #4ade80;
+      color: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.25);
+    }
+
+    .date-pill-icon {
+      font-size: 9.5px;
+      flex-shrink: 0;
+    }
+
+    .date-pill-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      text-align: left;
+    }
+
+    .date-pill-caret {
+      font-size: 8px;
+      color: #fde047;
+      flex-shrink: 0;
+    }
+
+    .hidden-date-input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .history-card {
+      background:
+        radial-gradient(ellipse at 50% 108%, rgba(245, 158, 11, 0.36) 0%, rgba(37, 99, 235, 0.22) 36%, transparent 66%),
+        linear-gradient(180deg, #0b4a9f 0%, #072658 56%, #04122b 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 17px;
+      padding: 10px 12px 14px;
+      color: #ffffff;
+      box-shadow:
+        0 6px 18px rgba(11, 59, 140, 0.28),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.62);
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+      position: relative;
+      overflow: visible;
+    }
+
+    .history-table-container {
+      flex: none;
+      overflow: visible;
+      max-height: none;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5px;
+      text-align: center;
+    }
+
+    .history-table th {
+      color: #e2e8f0;
+      font-weight: 800;
+      font-size: 10.2px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.28);
+      background: transparent;
+    }
+
+    .history-table td {
+      padding: 9px 4px;
+      color: #e2e8f0;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.14);
+      vertical-align: middle;
+    }
+
+    .hist-sub-time {
+      display: block;
+      font-size: 8.5px;
+      color: #93c5fd;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .status-badge {
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 9.2px;
+      font-weight: 800;
+      display: inline-block;
+      text-transform: lowercase;
+    }
+
+    .status-pending { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid #ef4444; }
+    .status-success { background: rgba(21, 128, 61, 0.48); color: #4ade80; border: 1.3px solid #22c55e; }
+    .status-rejected { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid #ef4444; }
+
+    .withdraw-page-view {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .withdraw-page-view.active {
+      display: flex;
+    }
+
+    .wp-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(135deg, #0b4a9f 0%, #05132d 100%);
+      border: 1.8px solid #f59e0b;
+      border-radius: 12px;
+      padding: 6px 12px;
+      flex-shrink: 0;
+    }
+
+    .wp-title {
+      font-size: 12.5px;
+      font-weight: 900;
+      font-style: italic;
+      color: #fde047;
+    }
+
+    .wp-back-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      color: #fde047;
+      border: 1.5px solid #f59e0b;
+      border-radius: 8px;
+      padding: 3px 10px;
+      font-size: 9.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .wp-main-form-card {
+      flex: 1;
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 62%, #05132d 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 15px;
+      padding: 10px 12px;
+      color: #ffffff;
+      box-shadow: 0 5px 18px rgba(11, 59, 140, 0.3), inset 0 1px 0 rgba(254, 240, 138, 0.55);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .net-select-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .net-select-table td {
+      width: 50%;
+      vertical-align: middle;
+    }
+
+    .net-select-table td.left-col {
+      padding-right: 4px;
+    }
+
+    .net-select-table td.right-col {
+      padding-left: 4px;
+    }
+
+    .net-select-card-btn {
+      width: 100%;
+      background: #051126;
+      border: 1.5px solid rgba(251, 191, 36, 0.5);
+      border-radius: 9px;
+      padding: 7px 6px;
+      color: #e2e8f0;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .net-status-circle {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+      transition: 0.15s ease;
+    }
+
+    .net-select-card-btn.selected {
+      background: rgba(21, 128, 61, 0.32);
+      border-color: #4ade80;
+      color: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.28);
+    }
+
+    .net-select-card-btn.selected .net-status-circle {
+      background: #4ade80;
+      border-color: #bbf7d0;
+      box-shadow: 0 0 7px #4ade80;
+    }
+
+    .wp-field-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .wp-field-label {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #bae6fd;
+    }
+
+    .wp-input {
+      width: 100%;
+      background: #051126;
+      border: 1.2px solid rgba(251, 191, 36, 0.5);
+      border-radius: 8px;
+      padding: 7px 9px;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .wp-input:focus {
+      outline: none;
+      border-color: #4ade80;
+    }
+
+    .wp-input:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .wp-helper-hint {
+      font-size: 8.5px;
+      color: #bae6fd;
+      line-height: 1.25;
+    }
+
+    .balance-split-row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .mini-total-card {
+      background: #051126;
+      border: 1.2px solid rgba(74, 222, 128, 0.65);
+      border-radius: 8px;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .mini-total-label {
+      font-size: 7.5px;
+      font-weight: 800;
+      color: #bae6fd;
+      text-transform: uppercase;
+    }
+
+    .mini-total-val {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #4ade80;
+      margin-top: 1px;
+      white-space: nowrap;
+    }
+
+    .wp-withdraw-btn {
+      width: 100%;
+      background: linear-gradient(90deg, #b45309 0%, #f59e0b 52%, #16a34a 100%);
+      color: #ffffff;
+      border: 1.5px solid #fef08a;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(180, 83, 9, 0.4);
+    }
+
+    .wp-withdraw-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .wp-info-card {
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 62%, #05132d 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 9px 12px;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(11, 59, 140, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .wp-rules-heading {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fde047;
+      line-height: 1.25;
+    }
+
+    .wp-rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 9px;
+      color: #e2e8f0;
+      line-height: 1.32;
+    }
+
+    .wp-rules-list li strong {
+      color: #4ade80;
+    }
+
+    .wp-note-heading {
+      font-size: 10px;
+      font-weight: 900;
+      color: #fde047;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    .wp-note-text {
+      font-size: 8.8px;
+      color: #dbeafe;
+      line-height: 1.32;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 19, 44, 0.85);
+      backdrop-filter: blur(5px);
+      z-index: 100;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #0b3b8c 0%, #071b46 55%, #051126 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 15px;
+      color: #ffffff;
+      box-shadow: 0 14px 36px rgba(7, 19, 44, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+      padding-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 14px;
+      font-weight: 900;
+      font-style: italic;
+      color: #fde047;
+    }
+
+    .close-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .dep-live-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(21, 128, 61, 0.25);
+      border: 1px solid #4ade80;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #4ade80;
+    }
+
+    .dep-error-alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid #ef4444;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fecaca;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .dep-error-alert.show {
+      display: flex;
+    }
+
+    .dep-retry-btn {
+      background: #ef4444;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 9px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .dep-qr-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .dep-qr-tab {
+      background: #051126;
+      border: 1.5px solid rgba(251, 191, 36, 0.5);
+      border-radius: 8px;
+      padding: 6px;
+      color: #dbeafe;
+      font-size: 10px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .dep-qr-tab.active {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      border-color: #facc15;
+      color: #120c04;
+    }
+
+    .dep-qr-box {
+      background: #ffffff;
+      border: 2.5px solid #f59e0b;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.25);
+    }
+
+    .dep-qr-box img {
+      width: 196px;
+      height: 196px;
+      display: block;
+      border-radius: 6px;
+    }
+
+    .dep-qr-caption {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #0b192c;
+      text-align: center;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #bae6fd;
+      margin-bottom: 4px;
+    }
+
+    .address-box {
+      background: #051126;
+      border: 1.2px dashed #f59e0b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .address-text {
+      font-size: 10px;
+      font-weight: 700;
+      color: #4ade80;
+      word-break: break-all;
+    }
+
+    .address-text.bep {
+      color: #fde047;
+    }
+
+    .copy-mini-btn {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      color: #120c04;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 9.5px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .dep-rules-box {
+      background: rgba(5, 17, 38, 0.65);
+      border: 1.2px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #e2e8f0;
+    }
+
+    .dep-rules-title {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .dep-rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 9.2px;
+      line-height: 1.35;
+    }
+
+    .dep-rules-list li strong {
+      color: #4ade80;
+    }
+
+    .dep-note-title {
+      font-size: 10px;
+      font-weight: 900;
+      color: #fde047;
+      margin-top: 3px;
+    }
+
+    .dep-note-text {
+      font-size: 9px;
+      color: #dbeafe;
+      line-height: 1.35;
+    }
+
+    .bottom-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: linear-gradient(180deg, #0c2348 0%, #071329 52%, #132a4e 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 20px;
+      padding: clamp(5px, 0.8vh, 8px) 4px;
+      flex-shrink: 0;
+      box-shadow:
+        0 6px 20px rgba(7, 19, 44, 0.45),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.65);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-decoration: none;
+      color: #e2e8f0;
+      font-size: clamp(8.5px, 2.2vw, 10px);
+      font-weight: 700;
+      transition: 0.2s;
+      white-space: nowrap;
+      padding: 3px 8px;
+      border-radius: 13px;
+    }
+
+    .nav-item.active {
+      color: #facc15;
+      background: radial-gradient(circle at 50% 35%, rgba(245, 158, 11, 0.35), rgba(24, 15, 4, 0.92));
+      border: 1.3px solid #f59e0b;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.5);
+    }
+
+    .nav-item:hover {
+      color: #fde047;
+    }
+
+    .nav-item svg {
+      width: clamp(16px, 2.3vh, 19px);
+      height: clamp(16px, 2.3vh, 19px);
+      fill: currentColor;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      z-index: 999;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      max-width: 92%;
+      text-align: center;
+      transition: transform 0.3s ease;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+    }
+    .toast-banner.show { transform: translateX(-50%) translateY(0); }
+    .toast-success { background: #132e24; border: 1.5px solid #22c55e; color: #bbf7d0; }
+    .toast-error { background: #3b1219; border: 1.5px solid #ef4444; color: #fecaca; }
+  </style>
+</head>
+<body>
+
+  <div id="toastBox" class="toast-banner"></div>
+  <div id="withdrawBgDim" class="withdraw-bg-dim"></div>
+
+  <div id="notifModal" class="notif-modal-backdrop" onclick="if(event.target.id==='notifModal') closeNotifModal()">
+    <div class="notif-modal-card" onclick="event.stopPropagation()">
+      <div class="notif-modal-header">
+        <span class="notif-modal-title">Notifications</span>
+        <button type="button" class="notif-close-btn" onclick="closeNotifModal()">✕ Close</button>
+      </div>
+      <div id="notifModalList" class="notif-list">
+        <div class="notif-empty-state">No Notification yet</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="globalHistoryModal" class="global-modal-backdrop" onclick="if(event.target.id==='globalHistoryModal') closeGlobalHistoryModal()">
+    <div class="global-modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span class="modal-title">🌐 NEXUS TRADE — Our Journey</span>
+        <button type="button" class="close-btn" onclick="closeGlobalHistoryModal()">✕ Close</button>
+      </div>
+
+      <div class="global-banner-box">
+        <div class="global-banner-top">
+          <span class="global-banner-heading">OUR JOURNEY — A Journey That Started With One Thought</span>
+          <span class="global-verified-pill">Our Story</span>
+        </div>
+        <div class="global-banner-sub">
+          Nexus Trade was not made in one day. It was made from one question.
+        </div>
+        <div class="global-banner-sub">
+          Every day, millions of people in the world want to do trading, but they don't understand where to start, whom to trust, and how to keep their money safe. We saw this problem and decided to solve it.
+        </div>
+        <div class="global-banner-sub">
+          Our aim was never to make just a platform. Our aim was to make a place where a new person can also understand easily, and an old trader can also do his work in a better way.
+        </div>
+      </div>
+
+      <div class="global-section-label">In This Journey, We Kept 3 Things On Top</div>
+      <div class="global-timeline">
+        <div class="global-milestone-item">
+          <div class="global-ms-head">
+            <span>1. Simplicity — Easy To Understand</span>
+            <span class="global-ms-year">Top #1</span>
+          </div>
+          <div class="global-ms-desc">
+            Trading should not be a game of difficult words. That is why we kept everything so easy that a person who comes for the first time should not get confused.
+          </div>
+        </div>
+
+        <div class="global-milestone-item">
+          <div class="global-ms-head">
+            <span>2. Transparency — Clear Talk</span>
+            <span class="global-ms-year">Top #2</span>
+          </div>
+          <div class="global-ms-desc">
+            What is there, is clear. Nothing is hidden. The user should know what is happening with him, where his money is, and what is his profit and loss.
+          </div>
+        </div>
+
+        <div class="global-milestone-item">
+          <div class="global-ms-head">
+            <span>3. Consistency — Becoming Better Every Day</span>
+            <span class="global-ms-year">Top #3</span>
+          </div>
+          <div class="global-ms-desc">
+            We never claim that we are perfect. We claim that we try to become a little better every day. Sometimes in design, sometimes in security, sometimes in support.
+          </div>
+        </div>
+      </div>
+
+      <div class="journey-closing-card">
+        <div class="journey-closing-text">
+          Today Nexus Trade is running on the same thought. We are neither in a hurry, nor in show-off. We have come for a long race, where the win belongs to the one who never breaks the trust of his users.
+        </div>
+        <div class="journey-closing-highlight">
+          This is not just a platform, this is a responsibility. And this journey has just started.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-scene">
+    <svg viewBox="0 0 440 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyBlueBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f8fbff"/>
+          <stop offset="45%" stop-color="#dbeafe"/>
+          <stop offset="100%" stop-color="#eff6ff"/>
+        </linearGradient>
+        <linearGradient id="royalSweepA" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#2563eb"/>
+          <stop offset="55%" stop-color="#0b4a9f"/>
+          <stop offset="100%" stop-color="#062354"/>
+        </linearGradient>
+        <linearGradient id="royalSweepB" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85"/>
+          <stop offset="55%" stop-color="#1d4ed8" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#071b46"/>
+        </linearGradient>
+        <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="50%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+        <pattern id="dotGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.4" fill="#64748b" fill-opacity="0.28"/>
+        </pattern>
+      </defs>
+
+      <rect width="440" height="900" fill="url(#skyBlueBg)"/>
+      <rect x="115" y="0" width="160" height="110" fill="url(#dotGrid)"/>
+
+      <path d="M 275 0 L 440 0 L 440 245 Q 345 170, 225 145 Z" fill="url(#royalSweepA)"/>
+      <path d="M 330 0 L 440 0 L 440 165 Q 375 110, 285 0 Z" fill="url(#royalSweepB)"/>
+      <path d="M 268 0 L 284 0 L 208 158 L 194 152 Z" fill="url(#goldRibbon)"/>
+      <path d="M 315 0 L 327 0 L 235 162 L 224 156 Z" fill="url(#goldRibbon)" opacity="0.75"/>
+
+      <path d="M 0 650 Q 170 595, 440 705 L 440 900 L 0 900 Z" fill="url(#royalSweepA)" opacity="0.22"/>
+      <path d="M 0 795 Q 210 735, 440 830 L 440 900 L 0 900 Z" fill="url(#royalSweepB)" opacity="0.78"/>
+      <path d="M 0 790 Q 210 730, 440 825" fill="none" stroke="url(#goldRibbon)" stroke-width="5"/>
+    </svg>
+  </div>
+
+  <div class="app-viewport" id="appViewport">
+    <header class="top-bar">
+      <div class="brand-mini">
+        <svg viewBox="0 0 42 36" fill="none">
+          <path d="M3 30L13 8L22 22L32 5" stroke="#d97706" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24 5H34V15" stroke="#facc15" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-mini-text">
+          <span>NEXUS</span>
+          <span>TRADE</span>
+        </div>
+      </div>
+
+      <div class="top-icons">
+        <button type="button" class="admin-panel-btn hidden" id="adminPanelBtn" onclick="window.location.href='admin.html'" title="Admin Panel">
+          🛡️ Admin Panel
+        </button>
+        <button type="button" class="icon-btn" onclick="openNotifModal()" title="Notifications" aria-label="Notifications">
+          <span id="notifBadge" class="notification-badge hidden">0</span>
+          <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        </button>
+        <button type="button" class="icon-btn globe-btn" onclick="openGlobalHistoryModal()" title="Our Journey" aria-label="Our Journey">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="4.2" ry="9" />
+            <line x1="3.5" y1="9" x2="20.5" y2="9" />
+            <line x1="3.5" y1="15" x2="20.5" y2="15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-stack">
+      <main class="asset-scroll-area" id="assetMainView">
+
+        <div class="asset-balance-card">
+          <div class="ab-left">
+            <div class="coin-logo">₮</div>
+            <div>
+              <div class="ab-label">Total Balance</div>
+              <div class="ab-value" id="assetTotalBal">$0.00 USDT</div>
+            </div>
+          </div>
+          <div class="ab-level-box" id="assetLevelBox">
+            <div class="ab-level-title" id="assetVipLvl">👑 LEVEL-1</div>
+            <div class="ab-level-sub" id="assetVipSub">0% • Locked</div>
+          </div>
+        </div>
+
+        <div class="action-buttons-grid">
+          <button type="button" class="btn-action btn-deposit" onclick="openDepositModal()">+ Deposit</button>
+          <button type="button" class="btn-action btn-withdraw" onclick="openWithdrawPage()">- Withdraw</button>
+        </div>
+
+        <div class="section-header-title">
+          <span>📋 All History</span>
+        </div>
+
+        <div class="history-filter-card">
+          <div class="filter-funnel-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none">
+              <defs>
+                <linearGradient id="funnelGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fde047"/>
+                  <stop offset="55%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+              </defs>
+              <path d="M3.5 5.5H24.5L16.8 14.4V22.5L11.2 19.6V14.4L3.5 5.5Z" fill="url(#funnelGoldGrad)" stroke="#fef08a" stroke-width="1.2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="filter-col-category">
+            <label for="historyCategorySelect" class="filter-col-label">Category:</label>
+            <div class="filter-select-wrap">
+              <select id="historyCategorySelect" class="filter-category-select" onchange="applyHistoryFilters()">
+                <option value="all" selected>All</option>
+                <option value="deposit">Deposit</option>
+                <option value="withdraw">Withdraw</option>
+                <option value="span_reward">Span Reward</option>
+                <option value="referral">Referral Reward</option>
+                <option value="salary">Salary</option>
+                <option value="bonus">Bonus</option>
+                <option value="reward">Rewards</option>
+              </select>
+              <span class="filter-chevron">▼</span>
+            </div>
+          </div>
+
+          <div class="filter-divider"></div>
+
+          <div class="filter-col-dates">
+            <div class="filter-col-label">
+              <span>📅</span>
+              <span>Date &amp; Time:</span>
+            </div>
+            <div class="filter-dates-row">
+              <button type="button" id="btnDateFrom" class="date-pill-btn" onclick="openHistoryDatePicker('from')" oncontextmenu="event.preventDefault(); clearHistoryDate('from');">
+                <span class="date-pill-icon">📅</span>
+                <span class="date-pill-text" id="labelDateFrom">From</span>
+                <span class="date-pill-caret">▼</span>
+                <input type="date" id="historyDateFrom" class="hidden-date-input" onchange="onHistoryDateChange()" />
+              </button>
+
+              <button type="button" id="btnDateTo" class="date-pill-btn" onclick="openHistoryDatePicker('to')" oncontextmenu="event.preventDefault(); clearHistoryDate('to');">
+                <span class="date-pill-icon">📅</span>
+                <span class="date-pill-text" id="labelDateTo">TO</span>
+                <span class="date-pill-caret">▼</span>
+                <input type="date" id="historyDateTo" class="hidden-date-input" onchange="onHistoryDateChange()" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-card">
+          <div class="history-table-container">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="allHistoryTbody">
+                <tr><td colspan="4" style="padding:14px; color:#bae6fd;">No history yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </main>
+
+      <section class="withdraw-page-view" id="withdrawPageView">
+        <div class="wp-header-row">
+          <span class="wp-title">📤 Withdraw</span>
+          <button type="button" class="wp-back-btn" onclick="closeWithdrawPage()">← Asset</button>
+        </div>
+
+        <div class="wp-main-form-card">
+          <table class="net-select-table">
+            <tbody>
+              <tr>
+                <td class="left-col">
+                  <button type="button" class="net-select-card-btn" id="btnSelectBep20" onclick="selectWithdrawNetwork('BEP-20')">
+                    <span class="net-status-circle"></span>
+                    <span>BEP20 ADDRESS</span>
+                  </button>
+                </td>
+                <td class="right-col">
+                  <button type="button" class="net-select-card-btn" id="btnSelectTrc20" onclick="selectWithdrawNetwork('TRC-20')">
+                    <span class="net-status-circle"></span>
+                    <span>TRC20 ADDRESS</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="wp-field-block">
+            <label class="wp-field-label" id="addressCardTableHeading">Select BEP20 ADDRESS or TRC20 ADDRESS Above</label>
+            <input
+              type="text"
+              id="wpWithdrawAddress"
+              class="wp-input"
+              placeholder="Select BEP20 ADDRESS or TRC20 ADDRESS above"
+              disabled
+              oninput="syncWithdrawButtonState()"
+            />
+            <div class="wp-helper-hint" id="withdrawAddressHint">
+              Select BEP20 ADDRESS or TRC20 ADDRESS above to enter your address.
+            </div>
+          </div>
+
+          <div class="wp-field-block">
+            <label class="wp-field-label">Add Balance (USDT)</label>
+            <div class="balance-split-row">
+              <input
+                type="number"
+                id="wpWithdrawAmount"
+                class="wp-input"
+                placeholder="Min $10 - Max $100,000"
+                min="10"
+                max="100000"
+                step="any"
+                oninput="syncWithdrawButtonState()"
+              />
+              <div class="mini-total-card">
+                <span class="mini-total-label">Total Balance</span>
+                <span class="mini-total-val" id="wpMiniTotalBalance">$0.00</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="wp-field-block">
+            <label class="wp-field-label">Add 2FA Google Code</label>
+            <input
+              type="text"
+              id="wpTwoFaCode"
+              class="wp-input"
+              maxlength="8"
+              placeholder="Enter 6-digit 2FA Google Code"
+              oninput="syncWithdrawButtonState()"
+            />
+          </div>
+
+          <div class="wp-field-block">
+            <label class="wp-field-label">Add Login Password</label>
+            <input
+              type="password"
+              id="wpLoginPassword"
+              class="wp-input"
+              placeholder="Enter your account login password"
+              oninput="syncWithdrawButtonState()"
+            />
+          </div>
+
+          <button type="button" class="wp-withdraw-btn" id="wpSubmitBtn" disabled onclick="submitWithdrawForm()">Withdraw</button>
+        </div>
+
+        <div class="wp-info-card">
+          <div class="wp-rules-heading">Withdraw Rules</div>
+          <ul class="wp-rules-list">
+            <li><strong>Minimum withdraw Amount:</strong> $10 • <strong>Maximum:</strong> $100,000</li>
+            <li><strong>Minimum withdraw Time:</strong> 24 hr UTC</li>
+            <li>Once your first pending withdrawal is processed, you can easily submit your 2nd withdrawal request.</li>
+          </ul>
+
+          <div class="wp-note-heading">Important Note</div>
+          <p class="wp-note-text">
+            Please carefully select your valid network and paste the exact address before submitting. The company will not be held responsible if funds are sent to an incorrect wallet address.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <nav class="bottom-nav">
+      <a href="dashboard.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="promotions.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        <span>Promotions</span>
+      </a>
+      <a href="trade.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+        <span>Trade</span>
+      </a>
+      <a href="span.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8.009 8.009 0 0 1-8 8zm1-13h-2v5.41l3.29 3.3 1.42-1.42L13 11.59z"/></svg>
+        <span>Trade Span</span>
+      </a>
+      <a href="asset.html" class="nav-item active" onclick="if(document.getElementById('withdrawPageView')?.classList.contains('active')){ event.preventDefault(); closeWithdrawPage(); }">
+        <svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.89-2-2V5c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        <span>Asset</span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="modal-overlay" id="depositModal" onclick="if(event.target.id==='depositModal') closeModal('depositModal')">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span class="modal-title">📥 Deposit USDT</span>
+        <button type="button" class="close-btn" onclick="closeModal('depositModal')">✕</button>
+      </div>
+
+      <div class="dep-live-pill">
+        <span style="width:7px; height:7px; border-radius:50%; background:#4ade80; box-shadow:0 0 7px #4ade80;"></span>
+        <span id="depLiveStatusText">Auto-Active — Balance, VIP, Trade &amp; Span sync live</span>
+      </div>
+
+      <div class="dep-error-alert" id="depErrorAlert">
+        <span id="depErrorText">Deposit address error</span>
+        <button type="button" class="dep-retry-btn" onclick="syncDepositAddressesSilently(true, true)">Retry</button>
+      </div>
+
+      <div class="dep-qr-tabs">
+        <button type="button" class="dep-qr-tab active" id="depQrTabBEP20" onclick="switchDepositQr('BEP20')">QR: BEP-20</button>
+        <button type="button" class="dep-qr-tab" id="depQrTabTRC20" onclick="switchDepositQr('TRC20')">QR: TRC-20</button>
+      </div>
+
+      <div class="dep-qr-box">
+        <img id="depQrImg" src="" alt="Deposit QR Code" />
+        <span class="dep-qr-caption" id="depQrCaption">Scan QR to Deposit USDT (BEP-20)</span>
+      </div>
+
+      <div class="input-group">
+        <label>BEP-20 Address (BNB Smart Chain)</label>
+        <div class="address-box">
+          <span class="address-text bep" id="depBep20Text">assigning unique address...</span>
+          <button type="button" class="copy-mini-btn" onclick="copyDepositAddrById('depBep20Text', 'BEP-20')">Copy</button>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>TRC-20 Address (TRON Network)</label>
+        <div class="address-box">
+          <span class="address-text" id="depTrc20Text">assigning unique address...</span>
+          <button type="button" class="copy-mini-btn" onclick="copyDepositAddrById('depTrc20Text', 'TRC-20')">Copy</button>
+        </div>
+      </div>
+
+      <div class="dep-rules-box">
+        <div class="dep-rules-title">Deposit Rule</div>
+        <ul class="dep-rules-list">
+          <li><strong>Minimum deposit:</strong> $20</li>
+          <li><strong>Maximum Deposit:</strong> $100000</li>
+          <li>There is no deposit fee for deposits made to either BEP-20 or TRC-20 addresses.</li>
+        </ul>
+
+        <div class="dep-note-title">Note</div>
+        <p class="dep-note-text">
+          Please double-check the address before depositing funds. In case funds are sent to a wrong address, the company will not be held responsible.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://mzqduhqtdlvymeiouhxi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_NtapCzhK706QFomb1adwjQ_luVqjlfu";
+    const SEEN_NOTIF_KEY = "nexus_seen_announcement_ids";
+    const ASSET_CACHE_PREFIX = "nexus_asset_cache_v1_";
+    const HISTORY_ARCHIVE_THRESHOLD = 9;
+    const DEFAULT_BEP20 = "";
+    const DEFAULT_TRC20 = "";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUserId = null;
+    let currentUserEmail = "";
+    let currentBalance = 0;
+    let validDirectA50Count = 0;
+    let validDirectA100Count = 0;
+    let validDirectA200Count = 0;
+    let validIndirectBC20Count = 0;
+    let validIndirectBC50Count = 0;
+    let selectedWithdrawNetwork = "";
+    let currentAnnouncements = [];
+    let dbReadAnnouncementIds = new Set();
+    let notifChannel = null;
+    let assetRealtimeChannel = null;
+    let isSubmittingWithdraw = false;
+    let userDepositAddrs = { bep20: DEFAULT_BEP20, trc20: DEFAULT_TRC20 };
+    let activeDepositQrNet = "BEP20";
+    let isRefreshingAsset = false;
+    let isCallingDepositFn = false;
+    let depositPollTimer = null;
+    const inflightCalls = new Map();
+
+    let allHistoryRows = [];
+    let selectedDateFrom = "";
+    let selectedDateTo = "";
+    let isHistoryArchivedToCategory = false;
+
+    let dbVipPlans = [
+      { level: 1, min_balance: 20, req_direct_a_50: 0, req_direct_a_100: 0, req_direct_a_200: 0, req_indirect_bc_20: 0, req_indirect_bc_50: 0 },
+      { level: 2, min_balance: 200, req_direct_a_50: 3, req_direct_a_100: 0, req_direct_a_200: 0, req_indirect_bc_20: 3, req_indirect_bc_50: 0 },
+      { level: 3, min_balance: 300, req_direct_a_50: 0, req_direct_a_100: 2, req_direct_a_200: 0, req_indirect_bc_20: 5, req_indirect_bc_50: 0 },
+      { level: 4, min_balance: 500, req_direct_a_50: 0, req_direct_a_100: 3, req_direct_a_200: 0, req_indirect_bc_20: 2, req_indirect_bc_50: 3 },
+      { level: 5, min_balance: 1000, req_direct_a_50: 0, req_direct_a_100: 3, req_direct_a_200: 0, req_indirect_bc_20: 5, req_indirect_bc_50: 5 },
+      { level: 6, min_balance: 2000, req_direct_a_50: 0, req_direct_a_100: 3, req_direct_a_200: 2, req_indirect_bc_20: 5, req_indirect_bc_50: 5 }
+    ];
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = `toast-banner show ${type === 'success' ? 'toast-success' : 'toast-error'}`;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { box.classList.remove('show'); }, 2800);
+    }
+
+    function openGlobalHistoryModal() {
+      document.getElementById('globalHistoryModal')?.classList.add('open');
+    }
+
+    function closeGlobalHistoryModal() {
+      document.getElementById('globalHistoryModal')?.classList.remove('open');
+    }
+
+    function setDepositError(message, showPopup = false) {
+      const alertBox = document.getElementById('depErrorAlert');
+      const alertText = document.getElementById('depErrorText');
+      const statusEl = document.getElementById('depLiveStatusText');
+
+      if (!message) {
+        if (alertBox) alertBox.classList.remove('show');
+        if (alertText) alertText.textContent = '';
+        return;
+      }
+
+      console.error('[Deposit Error]', message);
+      if (alertText) alertText.textContent = message;
+      if (alertBox) alertBox.classList.add('show');
+      if (statusEl) statusEl.textContent = `Error: ${message}`;
+      showToast(message, 'error');
+      if (showPopup && document.getElementById('depositModal')?.classList.contains('show')) {
+        alert(`Deposit Error:\n${message}`);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function withTimeout(promise, ms = 5000, fallbackValue = null) {
+      return Promise.race([
+        Promise.resolve().then(() => promise),
+        new Promise((resolve) => setTimeout(() => resolve(fallbackValue), ms))
+      ]);
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function autoFetch(key, runner, options = {}) {
+      const {
+        timeoutMs = 8000,
+        retries = 1,
+        retryDelayMs = 1200,
+        fallbackValue = null
+      } = options;
+
+      if (inflightCalls.has(key)) return inflightCalls.get(key);
+
+      const promise = (async () => {
+        let lastErr = null;
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          try {
+            const res = await withTimeout(runner(), timeoutMs, '__TIMEOUT__');
+            if (res === '__TIMEOUT__') throw new Error(`Request timed out (${timeoutMs}ms)`);
+            return res;
+          } catch (err) {
+            lastErr = err;
+            if (attempt < retries) await sleep(retryDelayMs * (attempt + 1));
+          }
+        }
+        if (fallbackValue !== null) return fallbackValue;
+        throw lastErr || new Error('Auto-fetch failed');
+      })().finally(() => inflightCalls.delete(key));
+
+      inflightCalls.set(key, promise);
+      return promise;
+    }
+
+    async function getActiveSessionWithRefresh() {
+      const { data: sData } = await withTimeout(supabaseClient.auth.getSession(), 4000, { data: { session: null } });
+      let session = sData?.session || null;
+      if (!session?.access_token) {
+        const { data: rData } = await withTimeout(supabaseClient.auth.refreshSession(), 4000, { data: { session: null } });
+        session = rData?.session || null;
+      }
+      return session;
+    }
+
+    function getAssetCacheKey(uid) {
+      return uid ? `${ASSET_CACHE_PREFIX}${uid}` : `${ASSET_CACHE_PREFIX}default`;
+    }
+
+    function readAssetCache(uid) {
+      try {
+        const raw = localStorage.getItem(getAssetCacheKey(uid));
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function writeAssetCache(uid, payload) {
+      try {
+        localStorage.setItem(getAssetCacheKey(uid), JSON.stringify({ ...payload, savedAt: Date.now() }));
+      } catch (e) {}
+    }
+
+    async function safeQueryList(queryBuilder) {
+      try {
+        const res = await autoFetch(
+          `query_${Math.random().toString(36).slice(2, 8)}`,
+          () => queryBuilder,
+          { timeoutMs: 5000, retries: 1, retryDelayMs: 600, fallbackValue: { data: [], error: null } }
+        );
+        if (res?.error) return [];
+        return Array.isArray(res?.data) ? res.data : [];
+      } catch (e) { return []; }
+    }
+
+    function syncWithdrawButtonState() {
+      const btn = document.getElementById('wpSubmitBtn');
+      if (!btn) return;
+      const addr = (document.getElementById('wpWithdrawAddress')?.value || '').trim();
+      const amt = (document.getElementById('wpWithdrawAmount')?.value || '').trim();
+      const code = (document.getElementById('wpTwoFaCode')?.value || '').trim();
+      const pwd = document.getElementById('wpLoginPassword')?.value || '';
+      btn.disabled = isSubmittingWithdraw || !(selectedWithdrawNetwork && addr && amt && code && pwd);
+    }
+
+    function selectWithdrawNetwork(network) {
+      selectedWithdrawNetwork = network;
+      const bepBtn = document.getElementById('btnSelectBep20');
+      const trcBtn = document.getElementById('btnSelectTrc20');
+      const headingEl = document.getElementById('addressCardTableHeading');
+      const inputEl = document.getElementById('wpWithdrawAddress');
+      const hintEl = document.getElementById('withdrawAddressHint');
+
+      if (bepBtn) bepBtn.classList.toggle('selected', network === 'BEP-20');
+      if (trcBtn) trcBtn.classList.toggle('selected', network === 'TRC-20');
+
+      if (inputEl) {
+        inputEl.disabled = false;
+        inputEl.value = '';
+        inputEl.focus();
+      }
+
+      if (network === 'BEP-20') {
+        if (headingEl) headingEl.textContent = 'ENTER BEP20 ADDRESS';
+        if (inputEl) inputEl.placeholder = 'Paste your BEP20 wallet address (0x...)';
+        if (hintEl) hintEl.textContent = 'BEP20 selected. Please paste your BEP20 (0x...) withdrawal address.';
+      } else {
+        if (headingEl) headingEl.textContent = 'ENTER TRC20 ADDRESS';
+        if (inputEl) inputEl.placeholder = 'Paste your TRC20 wallet address (T...)';
+        if (hintEl) hintEl.textContent = 'TRC20 selected. Please paste your TRC20 (T...) withdrawal address.';
+      }
+      syncWithdrawButtonState();
+    }
+
+    function isValidAddressForNetwork(network, addr) {
+      const clean = String(addr || '').trim();
+      if (network === 'BEP-20') return /^0x[a-fA-F0-9]{40}$/.test(clean);
+      if (network === 'TRC-20') return /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(clean);
+      return false;
+    }
+
+    function openWithdrawPage() {
+      document.getElementById('assetMainView')?.classList.add('dimmed-bg');
+      document.getElementById('withdrawPageView')?.classList.add('active');
+      document.getElementById('withdrawBgDim')?.classList.add('active');
+      const miniBalEl = document.getElementById('wpMiniTotalBalance');
+      if (miniBalEl) miniBalEl.textContent = `$${Number(currentBalance || 0).toFixed(2)}`;
+      syncWithdrawButtonState();
+    }
+
+    function closeWithdrawPage() {
+      document.getElementById('withdrawPageView')?.classList.remove('active');
+      document.getElementById('withdrawBgDim')?.classList.remove('active');
+      document.getElementById('assetMainView')?.classList.remove('dimmed-bg');
+    }
+
+    async function updateAdminButtonVisibility(session, profile) {
+      const btn = document.getElementById('adminPanelBtn');
+      if (!btn) return;
+      const userEmail = String(session?.user?.email || profile?.email || '').trim().toLowerCase();
+      if (!userEmail) { btn.classList.add('hidden'); return; }
+      const role = String(profile?.role || '').trim().toLowerCase();
+      let isAdmin = Boolean(profile?.is_admin) || role === 'admin';
+      if (!isAdmin) {
+        try {
+          const { data: settingsRow } = await withTimeout(supabaseClient.from('app_settings').select('*').limit(1).maybeSingle(), 3000, { data: null });
+          const configuredAdminEmail = String(settingsRow?.admin_email || settingsRow?.support_admin_email || '').trim().toLowerCase();
+          if (configuredAdminEmail && userEmail === configuredAdminEmail) isAdmin = true;
+        } catch (e) {}
+      }
+      if (!isAdmin) {
+        try {
+          const { data: adminRow } = await withTimeout(supabaseClient.from('admins').select('email').ilike('email', userEmail).maybeSingle(), 3000, { data: null });
+          if (adminRow && String(adminRow.email || '').trim().toLowerCase() === userEmail) isAdmin = true;
+        } catch (e) {}
+      }
+      btn.classList.toggle('hidden', !isAdmin);
+    }
+
+    function formatAnnouncedUtcDateTime(rawCreatedAt) {
+      const d = rawCreatedAt ? new Date(rawCreatedAt) : new Date();
+      const target = Number.isNaN(d.getTime()) ? new Date() : d;
+      const pad2 = (n) => String(n).padStart(2, '0');
+      return `${target.getUTCFullYear()}-${pad2(target.getUTCMonth() + 1)}-${pad2(target.getUTCDate())} UTC ${pad2(target.getUTCHours())}:${pad2(target.getUTCMinutes())}:${pad2(target.getUTCSeconds())}`;
+    }
+
+    function getSeenStorageKey(uid = currentUserId) { return `${SEEN_NOTIF_KEY}_${uid || 'guest'}`; }
+    function readSeenIds(uid = currentUserId) {
+      try {
+        const raw = localStorage.getItem(getSeenStorageKey(uid));
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.map(String) : [];
+      } catch (e) { return []; }
+    }
+    function writeSeenIds(ids, uid = currentUserId) {
+      try { localStorage.setItem(getSeenStorageKey(uid), JSON.stringify(Array.from(new Set(ids.map(String))).slice(0, 200))); } catch (e) {}
+    }
+
+    async function loadReadAnnouncementIdsFromDb(uid = currentUserId) {
+      if (!uid) return dbReadAnnouncementIds;
+      try {
+        const { data, error } = await supabaseClient.from('announcement_reads').select('announcement_id').eq('user_id', uid);
+        if (error || !Array.isArray(data)) return dbReadAnnouncementIds;
+        const nextSet = new Set(data.map(r => String(r.announcement_id)));
+        dbReadAnnouncementIds = nextSet;
+        writeSeenIds([...readSeenIds(uid), ...nextSet], uid);
+        return nextSet;
+      } catch (e) { return dbReadAnnouncementIds; }
+    }
+
+    async function persistReadAnnouncementsToDb(ids, uid = currentUserId) {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const cleanIds = Array.from(new Set((ids || []).map(v => String(v ?? '').trim()).filter(s => uuidRegex.test(s))));
+      if (!uid || cleanIds.length === 0) return;
+      cleanIds.forEach(id => dbReadAnnouncementIds.add(id));
+      writeSeenIds([...readSeenIds(uid), ...cleanIds], uid);
+      try {
+        const { error } = await supabaseClient.rpc('mark_announcements_read', { p_announcement_ids: cleanIds });
+        if (!error) return;
+      } catch (e) {}
+      try {
+        await supabaseClient.from('announcement_reads').upsert(cleanIds.map(announcement_id => ({ user_id: uid, announcement_id })), { onConflict: 'user_id,announcement_id', ignoreDuplicates: true });
+      } catch (e) {}
+    }
+
+    function updateNotifBadge() {
+      const badge = document.getElementById('notifBadge');
+      if (!badge) return;
+      const seen = new Set([...readSeenIds(currentUserId), ...Array.from(dbReadAnnouncementIds)]);
+      const unreadCount = currentAnnouncements.filter(n => n && n.id != null && !seen.has(String(n.id))).length;
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.textContent = '0';
+        badge.classList.add('hidden');
+      }
+    }
+
+    function buildFullPostText(item) {
+      const parts = [];
+      if (item?.title) parts.push(String(item.title).trim());
+      if (item?.message) parts.push(String(item.message).trim());
+      if (item?.image_url && !String(item.image_url).startsWith('data:')) parts.push(String(item.image_url).trim());
+      parts.push(`www.NexusTradeLive\n${formatAnnouncedUtcDateTime(item?.created_at)}`);
+      return parts.join('\n\n');
+    }
+
+    async function copyAnnouncementPost(index) {
+      const item = currentAnnouncements[index];
+      if (!item) return;
+      const textToCopy = buildFullPostText(item);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(textToCopy);
+          showToast("Post copied!", "success");
+          return;
+        }
+      } catch (e) {}
+      const tempArea = document.createElement('textarea');
+      tempArea.value = textToCopy;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try { document.execCommand('copy'); showToast("Post copied!", "success"); } catch (err) { showToast("Copy failed", "error"); }
+      finally { document.body.removeChild(tempArea); }
+    }
+
+    function triggerDownloadHref(href, filename) {
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    async function saveAnnouncementPicture(index) {
+      const item = currentAnnouncements[index];
+      const imgUrl = String(item?.image_url || '').trim();
+      if (!imgUrl) { showToast("No picture in this post", "error"); return; }
+      const safeTitle = String(item?.title || 'nexus-trade-post').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'nexus-trade-post';
+      try {
+        if (imgUrl.startsWith('data:image/')) {
+          const extMatch = imgUrl.match(/^data:image\/([a-zA-Z0-9+]+);/);
+          const ext = (extMatch && extMatch[1]) ? extMatch[1].replace('jpeg', 'jpg') : 'jpg';
+          triggerDownloadHref(imgUrl, `${safeTitle}.${ext}`);
+          showToast("Picture saved!", "success");
+          return;
+        }
+        const resp = await fetch(imgUrl, { mode: 'cors' });
+        if (!resp.ok) throw new Error('Fetch failed');
+        const blob = await resp.blob();
+        const ext = (blob.type && blob.type.split('/')[1]) ? blob.type.split('/')[1].replace('jpeg', 'jpg') : 'jpg';
+        const blobUrl = URL.createObjectURL(blob);
+        triggerDownloadHref(blobUrl, `${safeTitle}.${ext}`);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        showToast("Picture saved!", "success");
+      } catch (err) {
+        triggerDownloadHref(imgUrl, `${safeTitle}.jpg`);
+        showToast("Opened picture to save", "success");
+      }
+    }
+
+    function renderAnnouncementsModal() {
+      const container = document.getElementById('notifModalList');
+      if (!container) return;
+      if (!currentAnnouncements.length) {
+        container.innerHTML = `<div class="notif-empty-state">No Notification yet</div>`;
+        return;
+      }
+      container.innerHTML = currentAnnouncements.map((item, idx) => {
+        const imgUrl = String(item.image_url || '').trim();
+        const imgHtml = imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="Notification Picture" class="notif-item-img" onerror="this.style.display='none'" />` : '';
+        const saveBtnHtml = imgUrl ? `<button type="button" class="notif-action-btn notif-save-btn" onclick="saveAnnouncementPicture(${idx})">Save</button>` : '';
+        const announcedUtc = formatAnnouncedUtcDateTime(item.created_at);
+        return `
+          <article class="notif-item-card">
+            ${imgHtml}
+            <div class="notif-item-title">${escapeHtml(item.title || 'Announcement')}</div>
+            <div class="notif-item-msg">${escapeHtml(item.message || '')}</div>
+            <div class="notif-item-footer">
+              <div class="notif-item-meta">
+                <span class="notif-brand-link">www.NexusTradeLive</span>
+                <span>${escapeHtml(announcedUtc)}</span>
+              </div>
+              <div class="notif-action-btns">
+                ${saveBtnHtml}
+                <button type="button" class="notif-action-btn notif-copy-btn" onclick="copyAnnouncementPost(${idx})">Copy</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openNotifModal() {
+      renderAnnouncementsModal();
+      document.getElementById('notifModal')?.classList.add('open');
+      const idsToMark = currentAnnouncements.filter(n => n && n.id != null).map(n => String(n.id));
+      writeSeenIds([...readSeenIds(currentUserId), ...idsToMark], currentUserId);
+      idsToMark.forEach(id => dbReadAnnouncementIds.add(id));
+      updateNotifBadge();
+      if (currentUserId && idsToMark.length > 0) persistReadAnnouncementsToDb(idsToMark, currentUserId);
+    }
+
+    function closeNotifModal() { document.getElementById('notifModal')?.classList.remove('open'); }
+
+    async function loadAnnouncements() {
+      const [data] = await Promise.all([
+        safeQueryList(supabaseClient.from('broadcast_notifications').select('*').order('created_at', { ascending: false }).limit(30)),
+        loadReadAnnouncementIdsFromDb(currentUserId)
+      ]);
+      currentAnnouncements = data;
+      updateNotifBadge();
+      if (document.getElementById('notifModal')?.classList.contains('open')) renderAnnouncementsModal();
+    }
+
+    function subscribeRealtimeAnnouncements() {
+      if (notifChannel) return;
+      try {
+        notifChannel = supabaseClient
+          .channel('public:broadcast_notifications:asset')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_notifications' }, async () => {
+            await loadAnnouncements();
+          })
+          .subscribe();
+      } catch (e) {}
+    }
+
+    function renderDepositAddressesAndQr(statusNote = 'assigning unique address...') {
+      const bepEl = document.getElementById('depBep20Text');
+      const trcEl = document.getElementById('depTrc20Text');
+      if (bepEl) bepEl.textContent = String(userDepositAddrs.bep20 || '').trim() || statusNote;
+      if (trcEl) trcEl.textContent = String(userDepositAddrs.trc20 || '').trim() || statusNote;
+      switchDepositQr(activeDepositQrNet);
+    }
+
+    function switchDepositQr(net) {
+      activeDepositQrNet = net === 'TRC20' ? 'TRC20' : 'BEP20';
+      document.getElementById('depQrTabBEP20')?.classList.toggle('active', activeDepositQrNet === 'BEP20');
+      document.getElementById('depQrTabTRC20')?.classList.toggle('active', activeDepositQrNet === 'TRC20');
+      const targetAddr = activeDepositQrNet === 'TRC20' ? userDepositAddrs.trc20 : userDepositAddrs.bep20;
+      const qrCaption = document.getElementById('depQrCaption');
+      const qrImg = document.getElementById('depQrImg');
+      if (qrCaption) qrCaption.textContent = `Scan QR to Deposit USDT (${activeDepositQrNet})`;
+      if (qrImg) {
+        qrImg.onerror = () => { qrImg.style.display = 'none'; };
+        if (targetAddr) {
+          qrImg.style.display = 'block';
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(targetAddr)}`;
+        } else {
+          qrImg.style.display = 'none';
+          qrImg.removeAttribute('src');
+        }
+      }
+    }
+
+    async function syncDepositAddressesSilently(showPopupOnError = false, isManualRetry = false) {
+      const statusEl = document.getElementById('depLiveStatusText');
+      try {
+        const session = await getActiveSessionWithRefresh();
+        if (!session?.access_token) {
+          renderDepositAddressesAndQr('Session missing');
+          setDepositError('Auth session missing — please re-login', showPopupOnError);
+          return;
+        }
+        if (statusEl) statusEl.textContent = 'Auto-fetching unique deposit address...';
+        const result = await autoFetch(
+          `rapid_endpoint_${session.user.id}`,
+          async () => {
+            const res = await fetch(`${SUPABASE_URL}/functions/v1/rapid-endpoint`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${session.access_token}` },
+              body: JSON.stringify({ network: activeDepositQrNet })
+            });
+            const rawText = await res.text();
+            let parsed = null;
+            try { parsed = JSON.parse(rawText); } catch (_) {}
+            return { ok: res.ok, status: res.status, rawText, data: parsed };
+          },
+          { timeoutMs: 8000, retries: isManualRetry ? 1 : 2, retryDelayMs: 1200 }
+        );
+        const data = result?.data;
+        if (!result?.ok || data?.error) {
+          const detail = data?.detail ? ` (${data.detail})` : '';
+          setDepositError(`HTTP ${result?.status ?? 0}: ${data?.error || data?.message || result?.rawText || 'Request failed'}${detail}`, showPopupOnError);
+          return;
+        }
+        const bep = String(data?.bep20_address || '').trim();
+        const trc = String(data?.trc20_address || '').trim();
+        if (bep) userDepositAddrs.bep20 = bep;
+        if (trc) userDepositAddrs.trc20 = trc;
+        setDepositError('');
+        renderDepositAddressesAndQr('Not assigned');
+        if (statusEl) statusEl.textContent = 'Auto-Active — Balance, VIP, Trade & Span sync live';
+      } catch (e) {
+        setDepositError(e instanceof Error ? e.message : 'Network error calling rapid-endpoint', showPopupOnError);
+      }
+    }
+
+    async function triggerDepositFunctionAutoSync(notifyOnCredit = true) {
+      if (isCallingDepositFn || !currentUserId) return;
+      isCallingDepositFn = true;
+      const prevBal = Number(currentBalance || 0);
+      try {
+        await loadAssetData();
+        if (notifyOnCredit && Number(currentBalance || 0) > prevBal + 0.0001) {
+          showToast(`+$${(Number(currentBalance || 0) - prevBal).toFixed(2)} USDT credited!`, 'success');
+        }
+      } finally { isCallingDepositFn = false; }
+    }
+
+    function startDepositAutoSyncLoop() {
+      stopDepositAutoSyncLoop();
+      depositPollTimer = setInterval(() => {
+        if (document.getElementById('depositModal')?.classList.contains('show')) triggerDepositFunctionAutoSync(true);
+      }, 15000);
+    }
+
+    function stopDepositAutoSyncLoop() {
+      if (depositPollTimer) { clearInterval(depositPollTimer); depositPollTimer = null; }
+    }
+
+    function openDepositModal() {
+      setDepositError('');
+      renderDepositAddressesAndQr('assigning unique address...');
+      document.getElementById('depositModal')?.classList.add('show');
+      syncDepositAddressesSilently(true, false);
+      startDepositAutoSyncLoop();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id)?.classList.remove('show');
+      if (id === 'depositModal') stopDepositAutoSyncLoop();
+    }
+
+    function copyDepositAddrById(elId, label) {
+      const addr = (document.getElementById(elId)?.textContent || '').trim();
+      if (!addr || addr.includes('assigning') || addr.includes('failed') || addr.includes('missing')) {
+        showToast(`${label} address unavailable`, 'error');
+        return;
+      }
+      navigator.clipboard?.writeText(addr).catch(() => {});
+      showToast(`${label} address copied!`, 'success');
+    }
+
+    function formatUtcDateAndTime(iso) {
+      if (!iso) return { dateStr: "-", utcStr: "-", utcDayKey: "" };
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return { dateStr: String(iso), utcStr: "-", utcDayKey: "" };
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const dateStr = `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+      return {
+        dateStr,
+        utcStr: `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} UTC`,
+        utcDayKey: dateStr
+      };
+    }
+
+    function getStatusBadge(status) {
+      const s = String(status || 'pending').toLowerCase().trim();
+      if (s === 'success' || s === 'approved' || s === 'completed' || s === 'credited' || s === 'deposited') {
+        return `<span class="status-badge status-success">success</span>`;
+      }
+      if (s === 'rejected' || s === 'failed') return `<span class="status-badge status-rejected">rejected</span>`;
+      return `<span class="status-badge status-pending">pending</span>`;
+    }
+
+    function formatIncomeLabel(row) {
+      const rawType = String(row?.income_type || row?.type || row?.category || 'Income').trim();
+      const noteText = String(row?.note || '').trim();
+      const lower = rawType.toLowerCase();
+      const noteLower = noteText.toLowerCase();
+      if (lower === 'deposit') return 'Deposit';
+      if (lower === 'withdraw' || lower === 'withdrawal') return 'Withdraw';
+      if (noteLower.includes('span reward') || noteLower.includes('trade span')) return 'Span Reward';
+      if (lower.includes('salary') || noteLower.includes('salary')) return 'Salary';
+      if (lower.includes('referral') || lower.includes('ref') || noteLower.includes('referral')) return 'Referral Reward';
+      if (lower.includes('bonus')) return 'Bonus';
+      if (lower.includes('reward') || lower.includes('promo')) return 'Rewards';
+      if (lower.includes('team') || lower.includes('comm')) return 'Team Commission';
+      if (lower.includes('daily') || lower.includes('trade')) return 'Daily Trade';
+      return rawType || 'Income';
+    }
+
+    function mapCategoryKey(typeLabel) {
+      const lbl = String(typeLabel || '').toLowerCase().trim();
+      if (lbl === 'deposit') return 'deposit';
+      if (lbl === 'withdraw' || lbl === 'withdrawal') return 'withdraw';
+      if (lbl.includes('span')) return 'span_reward';
+      if (lbl.includes('referral')) return 'referral';
+      if (lbl.includes('salary')) return 'salary';
+      if (lbl.includes('bonus')) return 'bonus';
+      return 'reward';
+    }
+
+    function hasActiveHistoryFilter() {
+      const category = (document.getElementById('historyCategorySelect')?.value || 'all').toLowerCase().trim();
+      return category !== 'all' || Boolean(selectedDateFrom) || Boolean(selectedDateTo);
+    }
+
+    function syncHistoryArchiveNotice(totalCount, activeFilter) {
+      const filterCard = document.querySelector('.history-filter-card');
+      const shouldArchive = totalCount > HISTORY_ARCHIVE_THRESHOLD && !activeFilter;
+      isHistoryArchivedToCategory = shouldArchive;
+
+      if (filterCard) {
+        filterCard.style.boxShadow = shouldArchive
+          ? '0 0 0 2px rgba(74, 222, 128, 0.75), 0 8px 20px rgba(7, 27, 97, 0.42)'
+          : '0 6px 16px rgba(7, 27, 97, 0.34), inset 0 1.5px 0 rgba(254, 240, 138, 0.72)';
+      }
+    }
+
+    function openHistoryDatePicker(which) {
+      const input = document.getElementById(which === 'from' ? 'historyDateFrom' : 'historyDateTo');
+      if (!input) return;
+      if (typeof input.showPicker === 'function') {
+        try { input.showPicker(); return; } catch (e) {}
+      }
+      input.style.pointerEvents = 'auto';
+      input.style.opacity = '0.01';
+      input.style.width = '100%';
+      input.style.height = '100%';
+      input.focus();
+      input.click();
+      setTimeout(() => {
+        input.style.pointerEvents = 'none';
+        input.style.opacity = '0';
+        input.style.width = '1px';
+        input.style.height = '1px';
+      }, 1500);
+    }
+
+    function clearHistoryDate(which) {
+      if (which === 'from') {
+        selectedDateFrom = '';
+        const inp = document.getElementById('historyDateFrom');
+        if (inp) inp.value = '';
+      } else {
+        selectedDateTo = '';
+        const inp = document.getElementById('historyDateTo');
+        if (inp) inp.value = '';
+      }
+      onHistoryDateChange();
+    }
+
+    function syncDateFilterButtonsUI() {
+      const fromBtn = document.getElementById('btnDateFrom');
+      const toBtn = document.getElementById('btnDateTo');
+      const fromLbl = document.getElementById('labelDateFrom');
+      const toLbl = document.getElementById('labelDateTo');
+      if (fromLbl) fromLbl.textContent = selectedDateFrom || 'From';
+      if (toLbl) toLbl.textContent = selectedDateTo || 'TO';
+      if (fromBtn) fromBtn.classList.toggle('active-date', Boolean(selectedDateFrom));
+      if (toBtn) toBtn.classList.toggle('active-date', Boolean(selectedDateTo));
+    }
+
+    function onHistoryDateChange() {
+      const fromVal = (document.getElementById('historyDateFrom')?.value || '').trim();
+      const toVal = (document.getElementById('historyDateTo')?.value || '').trim();
+      if (fromVal && toVal && fromVal > toVal) {
+        selectedDateFrom = toVal;
+        selectedDateTo = fromVal;
+        document.getElementById('historyDateFrom').value = selectedDateFrom;
+        document.getElementById('historyDateTo').value = selectedDateTo;
+      } else {
+        selectedDateFrom = fromVal;
+        selectedDateTo = toVal;
+      }
+      syncDateFilterButtonsUI();
+      applyHistoryFilters();
+    }
+
+    function getFilteredHistoryRows(rows) {
+      const list = Array.isArray(rows) ? rows : [];
+      const activeFilter = hasActiveHistoryFilter();
+      syncHistoryArchiveNotice(list.length, activeFilter);
+
+      if (list.length > HISTORY_ARCHIVE_THRESHOLD && !activeFilter) {
+        return [];
+      }
+
+      const category = (document.getElementById('historyCategorySelect')?.value || 'all').toLowerCase().trim();
+      return list.filter(item => {
+        if (category !== 'all' && mapCategoryKey(item.typeLabel) !== category) return false;
+        const dayKey = formatUtcDateAndTime(item.created_at).utcDayKey;
+        if (selectedDateFrom && (!dayKey || dayKey < selectedDateFrom)) return false;
+        if (selectedDateTo && (!dayKey || dayKey > selectedDateTo)) return false;
+        return true;
+      });
+    }
+
+    function renderHistoryRows(rows) {
+      if (Array.isArray(rows)) allHistoryRows = rows;
+      const histTbody = document.getElementById('allHistoryTbody');
+      if (!histTbody) return;
+
+      const activeFilter = hasActiveHistoryFilter();
+      const filtered = getFilteredHistoryRows(allHistoryRows);
+      histTbody.innerHTML = '';
+
+      if (filtered.length > 0) {
+        filtered.forEach(item => {
+          const dt = formatUtcDateAndTime(item.created_at);
+          histTbody.innerHTML += `
+            <tr>
+              <td style="white-space:nowrap;">
+                <span>${escapeHtml(dt.dateStr)}</span>
+                <span class="hist-sub-time">${escapeHtml(dt.utcStr)}</span>
+              </td>
+              <td style="font-weight:800; color:#ffffff;">${escapeHtml(item.typeLabel)}</td>
+              <td style="color:${item.amountColor}; font-weight:800; white-space:nowrap;">${item.prefix}$${Number(item.amount || 0).toFixed(2)}</td>
+              <td>${getStatusBadge(item.status)}</td>
+            </tr>
+          `;
+        });
+        return;
+      }
+
+      if (isHistoryArchivedToCategory) {
+        histTbody.innerHTML = `
+          <tr>
+            <td colspan="4" style="padding:16px 10px; color:#fde047; font-weight:800; line-height:1.45;">
+              ${allHistoryRows.length} records reached — automatically moved to Category.<br>
+              <span style="color:#bae6fd; font-weight:600; font-size:9px;">Select Category or From - TO date above to view records.</span>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      histTbody.innerHTML = `
+        <tr>
+          <td colspan="4" style="padding:14px; color:#bae6fd;">
+            ${activeFilter ? 'No history found for selected filter' : 'No history yet'}
+          </td>
+        </tr>
+      `;
+    }
+
+    function applyHistoryFilters() {
+      renderHistoryRows(allHistoryRows);
+    }
+
+    function applyCachedSnapshotIfAvailable(uid) {
+      const cached = readAssetCache(uid);
+      if (!cached) return;
+      if (typeof cached.balance === 'number' && !Number.isNaN(cached.balance)) {
+        currentBalance = cached.balance;
+        document.getElementById('assetTotalBal').textContent = `$${currentBalance.toFixed(2)} USDT`;
+        document.getElementById('wpMiniTotalBalance').textContent = `$${currentBalance.toFixed(2)}`;
+      }
+      if (cached.vipTitle) document.getElementById('assetVipLvl').textContent = cached.vipTitle;
+      if (cached.vipSub) document.getElementById('assetVipSub').textContent = cached.vipSub;
+      document.getElementById('assetLevelBox')?.classList.toggle('plan-active', Boolean(cached.planActive));
+      if (Array.isArray(cached.historyRows)) renderHistoryRows(cached.historyRows);
+      if (cached.bep20 || cached.trc20) {
+        userDepositAddrs.bep20 = cached.bep20 || DEFAULT_BEP20;
+        userDepositAddrs.trc20 = cached.trc20 || DEFAULT_TRC20;
+        renderDepositAddressesAndQr('assigning unique address...');
+      }
+    }
+
+    async function loadTeamRequirementCounts(userId) {
+      validDirectA50Count = validDirectA100Count = validDirectA200Count = validIndirectBC20Count = validIndirectBC50Count = 0;
+      try {
+        const directs = await safeQueryList(
+          supabaseClient.from('profiles').select('id, balance, total_deposited, is_valid, sponsor_a_id, referred_by')
+            .neq('id', userId).or(`sponsor_a_id.eq.${userId},and(sponsor_a_id.is.null,referred_by.eq.${userId})`)
+        );
+        const directIds = [];
+        for (const m of directs) {
+          const vol = Math.max(parseFloat(m.total_deposited || 0), parseFloat(m.balance || 0));
+          if (Boolean(m.is_valid) || vol >= 20) {
+            if (vol >= 50) validDirectA50Count += 1;
+            if (vol >= 100) validDirectA100Count += 1;
+            if (vol >= 200) validDirectA200Count += 1;
+          }
+          if (m.id) directIds.push(m.id);
+        }
+        if (directIds.length > 0) {
+          const levelB = await safeQueryList(supabaseClient.from('profiles').select('id, balance, total_deposited, is_valid, sponsor_a_id').in('sponsor_a_id', directIds));
+          const bIds = [];
+          for (const b of levelB) {
+            const vol = Math.max(parseFloat(b.total_deposited || 0), parseFloat(b.balance || 0));
+            if (Boolean(b.is_valid) || vol >= 20) {
+              if (vol >= 20) validIndirectBC20Count += 1;
+              if (vol >= 50) validIndirectBC50Count += 1;
+            }
+            if (b.id) bIds.push(b.id);
+          }
+          if (bIds.length > 0) {
+            const levelC = await safeQueryList(supabaseClient.from('profiles').select('id, balance, total_deposited, is_valid, sponsor_a_id').in('sponsor_a_id', bIds));
+            for (const c of levelC) {
+              const vol = Math.max(parseFloat(c.total_deposited || 0), parseFloat(c.balance || 0));
+              if (Boolean(c.is_valid) || vol >= 20) {
+                if (vol >= 20) validIndirectBC20Count += 1;
+                if (vol >= 50) validIndirectBC50Count += 1;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function planMeetsRequirements(plan, bal) {
+      return bal >= Number(plan.min_balance || 0)
+        && validDirectA50Count >= Number(plan.req_direct_a_50 || 0)
+        && validDirectA100Count >= Number(plan.req_direct_a_100 || 0)
+        && validDirectA200Count >= Number(plan.req_direct_a_200 || 0)
+        && validIndirectBC20Count >= Number(plan.req_indirect_bc_20 || 0)
+        && validIndirectBC50Count >= Number(plan.req_indirect_bc_50 || 0);
+    }
+
+    function updateAssetLevelBadge(bal) {
+      const sorted = [...dbVipPlans].sort((a, b) => Number(a.level) - Number(b.level));
+      const basePlan = sorted[0] || { level: 1, min_balance: 20 };
+      let activePlan = null;
+      if (bal >= Number(basePlan.min_balance || 20)) {
+        activePlan = basePlan;
+        for (const p of sorted) {
+          if (Number(p.level) === Number(basePlan.level)) { activePlan = p; continue; }
+          if (planMeetsRequirements(p, bal)) activePlan = p; else break;
+        }
+      }
+      const boxEl = document.getElementById('assetLevelBox');
+      const titleEl = document.getElementById('assetVipLvl');
+      const subEl = document.getElementById('assetVipSub');
+      if (activePlan) {
+        boxEl?.classList.add('plan-active');
+        if (titleEl) titleEl.textContent = `👑 LEVEL-${activePlan.level}`;
+        if (subEl) subEl.textContent = '100% • Active';
+      } else {
+        const pct = Math.min(100, Math.max(0, Math.round((bal / Number(basePlan.min_balance || 20)) * 100)));
+        boxEl?.classList.remove('plan-active');
+        if (titleEl) titleEl.textContent = '👑 LEVEL-1';
+        if (subEl) subEl.textContent = `${pct}% • Locked`;
+      }
+    }
+
+    async function loadAssetData() {
+      if (isRefreshingAsset) return;
+      isRefreshingAsset = true;
+      const safetyUnlock = setTimeout(() => { isRefreshingAsset = false; }, 7000);
+
+      try {
+        const session = await getActiveSessionWithRefresh();
+        if (!session) { window.location.href = "login.html"; return; }
+        currentUserId = session.user.id;
+        currentUserEmail = session.user.email || "";
+        applyCachedSnapshotIfAvailable(currentUserId);
+
+        const [vipRows, profRes, transactions, confirmedDeposits, withdrawals, incomes] = await Promise.all([
+          safeQueryList(supabaseClient.from('vip_levels').select('*').eq('is_active', true).order('level', { ascending: true })),
+          withTimeout(supabaseClient.from('profiles').select('*').eq('id', currentUserId).maybeSingle(), 5000, { data: null }),
+          safeQueryList(supabaseClient.from('transactions').select('*').eq('user_id', currentUserId).order('created_at', { ascending: false })),
+          safeQueryList(supabaseClient.from('confirmed_deposits').select('*').eq('user_id', currentUserId).order('created_at', { ascending: false })),
+          safeQueryList(supabaseClient.from('withdrawals').select('*').eq('user_id', currentUserId).order('created_at', { ascending: false })),
+          safeQueryList(supabaseClient.from('incomes').select('*').eq('user_id', currentUserId).order('created_at', { ascending: false }))
+        ]);
+
+        await withTimeout(loadTeamRequirementCounts(currentUserId), 4000, undefined);
+        if (vipRows.length > 0) dbVipPlans = vipRows;
+
+        const profile = profRes?.data;
+        userDepositAddrs.bep20 = String(profile?.bep20_address || '').trim() || DEFAULT_BEP20;
+        userDepositAddrs.trc20 = String(profile?.trc20_address || '').trim() || DEFAULT_TRC20;
+        if (document.getElementById('depositModal')?.classList.contains('show')) renderDepositAddressesAndQr('assigning unique address...');
+
+        currentBalance = parseFloat(profile?.balance || 0);
+        document.getElementById('assetTotalBal').textContent = `$${currentBalance.toFixed(2)} USDT`;
+        document.getElementById('wpMiniTotalBalance').textContent = `$${currentBalance.toFixed(2)}`;
+        updateAssetLevelBadge(currentBalance);
+
+        const combinedRows = [];
+        const seenTxHashes = new Set();
+        const seenSignatures = new Set();
+        const pushUniqueRow = (row, txHashRaw) => {
+          const txKey = String(txHashRaw || '').trim().toLowerCase();
+          if (txKey && seenTxHashes.has(txKey)) return;
+          const sig = `${row.typeLabel}|${Number(row.amount || 0).toFixed(2)}|${String(row.status || '')}|${String(row.created_at || '')}`;
+          if (!txKey && seenSignatures.has(sig)) return;
+          if (txKey) seenTxHashes.add(txKey);
+          seenSignatures.add(sig);
+          combinedRows.push(row);
+        };
+
+        transactions.forEach(t => {
+          const rawType = String(t?.type || t?.income_type || t?.category || 'Deposit').trim().toLowerCase();
+          const rawSt = String(t?.status || 'approved').toLowerCase().trim();
+          const isWithdraw = rawType.includes('withdraw');
+          pushUniqueRow({ created_at: t.created_at, typeLabel: isWithdraw ? 'Withdraw' : 'Deposit', amount: parseFloat(t.amount ?? t.amount_usdt ?? 0), amountColor: isWithdraw ? '#fde047' : '#4ade80', prefix: isWithdraw ? '-' : '+', status: rawSt === 'approved' ? 'success' : rawSt }, t.tx_hash);
+        });
+        confirmedDeposits.forEach(cd => pushUniqueRow({ created_at: cd.created_at, typeLabel: 'Deposit', amount: parseFloat(cd.amount_usdt ?? cd.amount ?? 0), amountColor: '#4ade80', prefix: '+', status: 'success' }, cd.tx_hash));
+        withdrawals.forEach(w => {
+          const rawSt = String(w.status || 'pending').toLowerCase().trim();
+          pushUniqueRow({ created_at: w.created_at, typeLabel: 'Withdraw', amount: parseFloat(w.amount || 0), amountColor: '#fde047', prefix: '-', status: rawSt === 'approved' ? 'success' : rawSt }, w.tx_hash);
+        });
+        incomes.forEach(inc => {
+          const rawType = String(inc?.income_type || inc?.type || inc?.category || '').trim().toLowerCase();
+          const noteLower = String(inc?.note || '').trim().toLowerCase();
+          if (rawType.includes('daily') || rawType === 'daily_profit' || rawType === 'daily_trade' || noteLower.includes('daily trade') || noteLower.includes('daily_trade_hidden')) return;
+          pushUniqueRow({ created_at: inc.created_at || inc.utc_day || '', typeLabel: formatIncomeLabel(inc), amount: parseFloat(inc.amount || 0), amountColor: '#4ade80', prefix: '+', status: inc.status || 'success' }, inc.tx_hash);
+        });
+
+        combinedRows.sort((a, b) => (new Date(b.created_at || 0).getTime() || 0) - (new Date(a.created_at || 0).getTime() || 0));
+        renderHistoryRows(combinedRows);
+
+        writeAssetCache(currentUserId, {
+          balance: currentBalance,
+          vipTitle: document.getElementById('assetVipLvl')?.textContent || '👑 LEVEL-1',
+          vipSub: document.getElementById('assetVipSub')?.textContent || '0% • Locked',
+          planActive: Boolean(document.getElementById('assetLevelBox')?.classList.contains('plan-active')),
+          historyRows: combinedRows,
+          bep20: userDepositAddrs.bep20,
+          trc20: userDepositAddrs.trc20
+        });
+
+        if (!assetRealtimeChannel && currentUserId) {
+          try {
+            assetRealtimeChannel = supabaseClient
+              .channel(`asset_live_${currentUserId}`)
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${currentUserId}` }, () => loadAssetData())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${currentUserId}` }, () => loadAssetData())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'confirmed_deposits', filter: `user_id=eq.${currentUserId}` }, () => loadAssetData())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals', filter: `user_id=eq.${currentUserId}` }, () => loadAssetData())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'incomes', filter: `user_id=eq.${currentUserId}` }, () => loadAssetData())
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'vip_levels' }, () => loadAssetData())
+              .subscribe();
+          } catch (e) {}
+        }
+
+        withTimeout(updateAdminButtonVisibility(session, profile), 3000, undefined).catch(() => {});
+        withTimeout(loadAnnouncements().then(() => subscribeRealtimeAnnouncements()), 4000, undefined).catch(() => {});
+      } finally {
+        clearTimeout(safetyUnlock);
+        isRefreshingAsset = false;
+      }
+    }
+
+    async function submitWithdrawForm() {
+      const address = (document.getElementById('wpWithdrawAddress')?.value || '').trim();
+      const amount = parseFloat(document.getElementById('wpWithdrawAmount')?.value || '');
+      const twoFaCode = (document.getElementById('wpTwoFaCode')?.value || '').trim();
+      const loginPassword = document.getElementById('wpLoginPassword')?.value || '';
+      const btn = document.getElementById('wpSubmitBtn');
+
+      if (!selectedWithdrawNetwork || !address || !(document.getElementById('wpWithdrawAmount')?.value || '').trim() || !twoFaCode || !loginPassword) {
+        showToast("Please fill all fields first", "error"); return;
+      }
+      if (!isValidAddressForNetwork(selectedWithdrawNetwork, address)) { showToast("Please Enter Valid Address", "error"); return; }
+      if (isNaN(amount) || amount < 10 || amount > 100000) { showToast("Withdraw amount must be between $10 and $100,000", "error"); return; }
+      if (amount > currentBalance) { showToast("Insufficient wallet balance!", "error"); return; }
+      if (!/^\d{6,8}$/.test(twoFaCode)) { showToast("Please enter a valid 2FA Google Code", "error"); return; }
+
+      isSubmittingWithdraw = true;
+      syncWithdrawButtonState();
+      if (btn) btn.textContent = "Submitting...";
+
+      try {
+        const { error: authErr } = await supabaseClient.auth.signInWithPassword({ email: currentUserEmail, password: loginPassword });
+        if (authErr) throw new Error("Invalid login password.");
+        const { error: rpcError } = await supabaseClient.rpc('admin_withdraw_function', {
+          p_amount: amount, p_wallet_address: address, p_wallet_provider: selectedWithdrawNetwork, p_two_fa_code: twoFaCode
+        });
+        if (rpcError) throw new Error(rpcError.message);
+        showToast("Withdraw Submitted", "success");
+        document.getElementById('wpWithdrawAddress').value = '';
+        document.getElementById('wpWithdrawAmount').value = '';
+        document.getElementById('wpTwoFaCode').value = '';
+        document.getElementById('wpLoginPassword').value = '';
+        closeWithdrawPage();
+        await loadAssetData();
+      } catch (err) {
+        showToast(err?.message || "Withdrawal failed", "error");
+      } finally {
+        isSubmittingWithdraw = false;
+        if (btn) btn.textContent = "Withdraw";
+        syncWithdrawButtonState();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        loadAssetData();
+        if (document.getElementById('depositModal')?.classList.contains('show')) syncDepositAddressesSilently(false, false);
+      }
+    });
+    window.addEventListener('online', () => loadAssetData());
+
+    (function instantBoot() {
+      try {
+        const keys = Object.keys(localStorage || {}).filter(k => k.startsWith(ASSET_CACHE_PREFIX));
+        if (keys.length === 1) {
+          const parsed = JSON.parse(localStorage.getItem(keys[0]) || "null");
+          if (parsed) {
+            if (typeof parsed.balance === 'number') {
+              currentBalance = parsed.balance;
+              document.getElementById('assetTotalBal').textContent = `$${currentBalance.toFixed(2)} USDT`;
+              document.getElementById('wpMiniTotalBalance').textContent = `$${currentBalance.toFixed(2)}`;
+            }
+            if (parsed.vipTitle) document.getElementById('assetVipLvl').textContent = parsed.vipTitle;
+            if (parsed.vipSub) document.getElementById('assetVipSub').textContent = parsed.vipSub;
+            if (parsed.planActive) document.getElementById('assetLevelBox')?.classList.add('plan-active');
+            if (Array.isArray(parsed.historyRows)) renderHistoryRows(parsed.historyRows);
+            if (parsed.bep20) userDepositAddrs.bep20 = parsed.bep20;
+            if (parsed.trc20) userDepositAddrs.trc20 = parsed.trc20;
+          }
+        }
+      } catch (e) {}
+      syncDateFilterButtonsUI();
+      renderDepositAddressesAndQr('assigning unique address...');
+      loadAssetData();
+    })();
+  </script>
+</body>
+</html>
