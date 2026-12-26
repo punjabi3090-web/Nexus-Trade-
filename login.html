@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Login | NEXUS TRADE</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-dark: #071329;
+      --gold-main: #f59e0b;
+      --gold-bright: #fde047;
+      --input-bg: rgba(4, 15, 36, 0.92);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 6%, rgba(56, 189, 248, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(37, 99, 235, 0.42) 0%, transparent 48%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.25) 0%, transparent 52%),
+        linear-gradient(180deg, #eef6ff 0%, #dbeafe 42%, #eff6ff 78%, #e2e8f0 100%);
+      color: #0b192c;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-scene svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .app-viewport {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 468px;
+      height: 100dvh;
+      max-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(5px, 0.9vh, 10px);
+      padding:
+        max(7px, env(safe-area-inset-top))
+        clamp(8px, 2.2vw, 13px)
+        max(9px, env(safe-area-inset-bottom));
+      overflow: hidden;
+    }
+
+    /* Top bar: larger Nexus Trade brand + 5 ultra-compact pill cards in one row */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(3px, 0.8vw, 5px);
+      flex-shrink: 0;
+      min-width: 0;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 3.5px;
+      flex-shrink: 0;
+    }
+
+    .brand-mini svg {
+      width: clamp(22px, 5.6vw, 29px);
+      height: clamp(19px, 4.8vw, 24px);
+      flex-shrink: 0;
+    }
+
+    .brand-mini-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.9;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(12px, 3.2vw, 15px);
+      letter-spacing: 0.2px;
+    }
+
+    .brand-mini-text span:first-child {
+      color: #0b192c;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .brand-mini-text span:last-child {
+      background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: clamp(2px, 0.55vw, 3.5px);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .nav-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      text-decoration: none;
+      color: #ffffff;
+      font-size: clamp(6.5px, 1.68vw, 8.2px);
+      font-weight: 800;
+      padding: clamp(3px, 0.45vh, 4.5px) 1.5px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #0e3b82 0%, #071b42 100%);
+      border: 1.2px solid #f59e0b;
+      box-shadow:
+        0 2px 6px rgba(7, 19, 44, 0.28),
+        inset 0 1px 0 rgba(254, 240, 138, 0.38);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      letter-spacing: -0.2px;
+    }
+
+    .nav-pill:active { transform: scale(0.96); }
+    .nav-pill:hover { border-color: #fde047; color: #fde047; }
+
+    .nav-pill svg {
+      width: clamp(9.5px, 2.25vw, 12px);
+      height: clamp(9.5px, 2.25vw, 12px);
+      flex-shrink: 0;
+    }
+
+    /* Hero section + ribbon tagline */
+    .hero-brand {
+      text-align: center;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(3px, 0.55vh, 6px);
+    }
+
+    .hero-logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .hero-title {
+      font-size: clamp(21px, 6.2vw, 31px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.6px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 5px rgba(11, 59, 140, 0.25));
+    }
+
+    .hero-title .white {
+      color: #0b192c;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .hero-title .gold {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #b45309 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-ribbon {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(90deg, #061838 0%, #0b3982 50%, #061838 100%);
+      border: 1.7px solid #f59e0b;
+      border-radius: 999px;
+      padding: clamp(3.5px, 0.55vh, 6px) 10px;
+      color: #ffffff;
+      font-size: clamp(8.8px, 2.45vw, 11.2px);
+      font-weight: 800;
+      letter-spacing: 0.12px;
+      box-shadow:
+        0 4px 12px rgba(7, 19, 44, 0.34),
+        inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-ribbon span.accent {
+      color: #fde047;
+      font-style: italic;
+    }
+
+    .diamond-gem {
+      color: #fbbf24;
+      font-size: 8.5px;
+      flex-shrink: 0;
+    }
+
+    /* Main Login Card shifted slightly lower below ribbon */
+    .form-wrapper {
+      position: relative;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      margin-top: clamp(28px, 4.2vh, 40px);
+      min-height: 0;
+    }
+
+    .form-card {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.25) 0%, transparent 55%),
+        linear-gradient(180deg, #0d58c4 0%, #083075 45%, #051638 100%);
+      border: 2.3px solid #f59e0b;
+      border-radius: 22px;
+      box-shadow:
+        0 0 0 2.4px rgba(253, 224, 71, 0.45),
+        0 12px 28px rgba(7, 19, 44, 0.48),
+        inset 0 0 0 2px rgba(125, 211, 252, 0.35),
+        inset 0 2px 0 rgba(254, 249, 195, 0.65);
+      padding: clamp(24px, 3.3vh, 34px) clamp(10px, 2.8vw, 15px) clamp(9px, 1.3vh, 14px);
+      display: flex;
+      flex-direction: column;
+      color: #ffffff;
+      overflow: visible;
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, -56%);
+      background: linear-gradient(180deg, #1b2234 0%, #071329 100%);
+      border: 2.1px solid #f59e0b;
+      border-radius: 999px;
+      padding: clamp(4.5px, 0.72vh, 7px) clamp(18px, 5.2vw, 28px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow:
+        0 0 15px rgba(245, 158, 11, 0.45),
+        0 6px 15px rgba(7, 19, 44, 0.55),
+        inset 0 1px 0 rgba(254, 240, 138, 0.55);
+      z-index: 20;
+    }
+
+    .card-badge svg {
+      width: clamp(16px, 4.1vw, 20px);
+      height: clamp(16px, 4.1vw, 20px);
+      fill: #fde047;
+    }
+
+    .card-badge-text {
+      font-size: clamp(13.5px, 3.8vw, 17px);
+      font-weight: 900;
+      font-style: italic;
+    }
+
+    .card-badge-text .white { color: #ffffff; }
+    .card-badge-text .gold { color: #fde047; }
+
+    #loginForm {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      gap: clamp(5px, 0.85vh, 9px);
+      min-height: 0;
+    }
+
+    .fields-stack {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1vh, 10px);
+      flex-shrink: 0;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: clamp(40px, 5.1vh, 50px);
+      background: var(--input-bg);
+      border: 1.75px solid #38bdf8;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow:
+        0 0 10px rgba(56, 189, 248, 0.2),
+        inset 0 2px 5px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-row:focus-within {
+      border-color: #fde047;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.42);
+    }
+
+    .input-icon-box {
+      width: clamp(40px, 10.5vw, 50px);
+      height: 100%;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #b45309 100%);
+      border-right: 1.5px solid rgba(254, 249, 195, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .input-icon-box svg {
+      width: clamp(16px, 4.1vw, 20px);
+      height: clamp(16px, 4.1vw, 20px);
+      fill: #ffffff;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    }
+
+    .input-field {
+      flex: 1;
+      height: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-size: clamp(12.5px, 3.4vw, 14.5px);
+      font-weight: 600;
+      padding: 0 11px;
+      min-width: 0;
+    }
+
+    .input-field::placeholder {
+      color: #cbd5e1;
+      opacity: 0.92;
+    }
+
+    .eye-btn {
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 0 11px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .eye-btn svg {
+      width: clamp(17px, 4.3vw, 20px);
+      height: clamp(17px, 4.3vw, 20px);
+      stroke: #fde047;
+      fill: none;
+      stroke-width: 2.2;
+    }
+
+    .forgot-row {
+      display: flex;
+      justify-content: flex-end;
+      padding: 1.5px 2px 0;
+    }
+
+    .forgot-link {
+      font-size: clamp(10.5px, 2.8vw, 12.2px);
+      color: #fde047;
+      text-decoration: none;
+      font-weight: 800;
+    }
+
+    .forgot-link:hover { text-decoration: underline; }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1.48fr 0.82fr;
+      gap: clamp(6px, 1.8vw, 9px);
+      flex-shrink: 0;
+    }
+
+    .btn-login-main {
+      height: clamp(40px, 5.1vh, 50px);
+      border-radius: 12px;
+      border: 2px solid #fef08a;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 52%, #b45309 100%);
+      color: #0b192c;
+      font-size: clamp(12.5px, 3.55vw, 15.5px);
+      font-weight: 900;
+      font-style: italic;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow:
+        0 0 15px rgba(245, 158, 11, 0.42),
+        0 5px 14px rgba(0, 0, 0, 0.35),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-login-main:active { transform: scale(0.98); }
+    .btn-login-main:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-signup-link {
+      height: clamp(40px, 5.1vh, 50px);
+      padding: 0 9px;
+      border-radius: 12px;
+      border: 2px solid #38bdf8;
+      background: linear-gradient(180deg, #0b3982 0%, #051638 100%);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: clamp(12px, 3.3vw, 14.5px);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 14px rgba(4, 15, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-signup-link:hover {
+      border-color: #fde047;
+      color: #fde047;
+    }
+
+    /* Live Pro Trading Showcase pulled closer to buttons */
+    .trading-showcase {
+      margin-top: clamp(3px, 0.5vh, 6px);
+      flex: 1 1 auto;
+      min-height: 112px;
+      max-height: 300px;
+      position: relative;
+      border-radius: 15px;
+      border: 1.75px solid #f59e0b;
+      background:
+        radial-gradient(circle at 86% 18%, rgba(253, 224, 71, 0.16), transparent 38%),
+        radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.16), transparent 52%),
+        linear-gradient(180deg, #072252 0%, #030e22 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(5px, 0.75vh, 8px) clamp(7px, 1.8vw, 9px);
+      box-shadow:
+        inset 0 0 0 1px rgba(125, 211, 252, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .showcase-top {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: clamp(8.6px, 2.35vw, 10.6px);
+      font-weight: 900;
+      letter-spacing: 0.22px;
+      flex-shrink: 0;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #4ade80;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 9px #22c55e;
+      flex-shrink: 0;
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    .pair-tag {
+      color: #fde047;
+      background: rgba(5, 17, 38, 0.9);
+      border: 1.3px solid #f59e0b;
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 64px;
+      width: 100%;
+      margin: 3px 0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(3, 12, 28, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    #liveTradeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .showcase-chips {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(4px, 1.2vw, 7px);
+      flex-shrink: 0;
+    }
+
+    .mini-chip {
+      background: linear-gradient(180deg, rgba(13, 47, 102, 0.92) 0%, rgba(4, 15, 36, 0.96) 100%);
+      border: 1.45px solid #f59e0b;
+      border-radius: 10px;
+      padding: clamp(4px, 0.55vh, 6px) 4px;
+      text-align: center;
+      line-height: 1.14;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5px;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35);
+    }
+
+    .mini-chip strong {
+      display: block;
+      font-size: clamp(8.8px, 2.35vw, 10.8px);
+      color: #fde047;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .mini-chip span {
+      font-size: clamp(7.3px, 1.9vw, 8.8px);
+      color: #e2e8f0;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      z-index: 999;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      max-width: 92%;
+      text-align: center;
+      transition: transform 0.3s ease;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .toast-banner.show { transform: translateX(-50%) translateY(0); }
+    .toast-error { background: #3b1219; border: 1.5px solid #ef4444; color: #fecaca; }
+    .toast-success { background: #132e24; border: 1.5px solid #22c55e; color: #bbf7d0; }
+
+    @media (max-height: 670px) {
+      .app-viewport { gap: 4px; }
+      .hero-title { font-size: 20px; }
+      .form-wrapper { margin-top: 24px; }
+      .form-card { padding: 23px 9px 8px; }
+      .input-row, .btn-login-main, .btn-signup-link { height: 38px; }
+      .trading-showcase { min-height: 104px; }
+    }
+
+    @media (min-height: 860px) {
+      .app-viewport {
+        padding-top: 13px;
+        padding-bottom: 15px;
+        gap: 11px;
+      }
+      .form-wrapper {
+        margin-top: 38px;
+      }
+      .form-card {
+        padding: 36px 16px 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toastBox" class="toast-banner"></div>
+
+  <!-- Fixed Blue + Gold Background Scene -->
+  <div class="bg-scene">
+    <svg viewBox="0 0 440 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyBlueBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f8fbff"/>
+          <stop offset="45%" stop-color="#dbeafe"/>
+          <stop offset="100%" stop-color="#eff6ff"/>
+        </linearGradient>
+        <linearGradient id="royalSweepA" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#2563eb"/>
+          <stop offset="55%" stop-color="#0b4a9f"/>
+          <stop offset="100%" stop-color="#062354"/>
+        </linearGradient>
+        <linearGradient id="royalSweepB" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85"/>
+          <stop offset="55%" stop-color="#1d4ed8" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#071b46"/>
+        </linearGradient>
+        <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="50%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+        <pattern id="dotGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.4" fill="#64748b" fill-opacity="0.28"/>
+        </pattern>
+      </defs>
+
+      <rect width="440" height="900" fill="url(#skyBlueBg)"/>
+      <rect x="115" y="0" width="160" height="110" fill="url(#dotGrid)"/>
+
+      <path d="M 275 0 L 440 0 L 440 245 Q 345 170, 225 145 Z" fill="url(#royalSweepA)"/>
+      <path d="M 330 0 L 440 0 L 440 165 Q 375 110, 285 0 Z" fill="url(#royalSweepB)"/>
+      <path d="M 268 0 L 284 0 L 208 158 L 194 152 Z" fill="url(#goldRibbon)"/>
+      <path d="M 315 0 L 327 0 L 235 162 L 224 156 Z" fill="url(#goldRibbon)" opacity="0.75"/>
+
+      <path d="M 0 650 Q 170 595, 440 705 L 440 900 L 0 900 Z" fill="url(#royalSweepA)" opacity="0.22"/>
+      <path d="M 0 795 Q 210 735, 440 830 L 440 900 L 0 900 Z" fill="url(#royalSweepB)" opacity="0.82"/>
+      <path d="M 0 790 Q 210 730, 440 825" fill="none" stroke="url(#goldRibbon)" stroke-width="5"/>
+    </svg>
+  </div>
+
+  <div class="app-viewport">
+    <header class="top-bar">
+      <div class="brand-mini">
+        <svg viewBox="0 0 40 34" fill="none">
+          <path d="M3 29L13 7L21 21L31 5" stroke="#d97706" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24 5H33V14" stroke="#facc15" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-mini-text">
+          <span>NEXUS</span>
+          <span>TRADE</span>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Quick Navigation">
+        <a href="promotions.html" class="nav-pill">
+          <svg viewBox="0 0 24 24" fill="#f59e0b"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+          <span>Smart Invest</span>
+        </a>
+        <a href="trade.html" class="nav-pill">
+          <svg viewBox="0 0 24 24" fill="#4ade80"><path d="M3 17l6-6 4 4 8-8v5h2V4H13v2h5l-6 6-4-4-7 7z"/></svg>
+          <span>DailyTrade</span>
+        </a>
+        <a href="asset.html" class="nav-pill">
+          <svg viewBox="0 0 24 24" fill="#fde047"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-1h-1v-2h3v-1h-2a2 2 0 0 1-2-2V9h1V8h2v1h1v2h-3v1h2a2 2 0 0 1 2 2v2h-1v1z"/></svg>
+          <span>Daily Profit</span>
+        </a>
+        <a href="span.html" class="nav-pill">
+          <svg viewBox="0 0 24 24" fill="#38bdf8"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 6a3 3 0 1 1-3 3 3 3 0 0 1 3-3zm5 10.3c-1.35 1.38-3.09 2.32-5 2.63-1.91-.31-3.65-1.25-5-2.63.36-2.09 2.54-3.3 5-3.3s4.64 1.21 5 3.3z"/></svg>
+          <span>Smart Business</span>
+        </a>
+        <a href="dashboard.html" class="nav-pill">
+          <svg viewBox="0 0 24 24" fill="#fbbf24"><path d="M12 2L2 7l10 5 10-5-10-5zm0 13l-8-4-2 1 10 5 10-5-2-1-8 4zm0 5l-8-4-2 1 10 5 10-5-2-1-8 4z"/></svg>
+          <span>Ecosystem</span>
+        </a>
+      </nav>
+    </header>
+
+    <section class="hero-brand">
+      <div class="hero-logo-row">
+        <svg width="35" height="29" viewBox="0 0 48 40" fill="none">
+          <defs>
+            <linearGradient id="barGrad" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stop-color="#b45309"/>
+              <stop offset="100%" stop-color="#facc15"/>
+            </linearGradient>
+          </defs>
+          <rect x="6" y="28" width="5.5" height="9" rx="1.2" fill="url(#barGrad)"/>
+          <rect x="14" y="23" width="5.5" height="14" rx="1.2" fill="url(#barGrad)"/>
+          <rect x="22" y="17" width="5.5" height="20" rx="1.2" fill="url(#barGrad)"/>
+          <rect x="30" y="11" width="5.5" height="26" rx="1.2" fill="url(#barGrad)"/>
+          <path d="M3 28C15 25 27 16 38 4" stroke="#0b4a9f" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M29 4H39V14" stroke="#0b4a9f" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        <h1 class="hero-title">
+          <span class="white">NEXUS</span> <span class="gold">TRADE</span>
+        </h1>
+      </div>
+
+      <div class="hero-ribbon">
+        <span class="diamond-gem">◆</span>
+        <span>Smart Investment Packages &amp; <span class="accent">Daily Profit Ecosystem.</span></span>
+        <span class="diamond-gem">◆</span>
+      </div>
+    </section>
+
+    <main class="form-wrapper">
+      <div class="form-card">
+        <div class="card-badge">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+          </svg>
+          <div class="card-badge-text">
+            <span class="white">Login</span> <span class="gold">Account</span>
+          </div>
+        </div>
+
+        <form id="loginForm" autocomplete="off">
+          <div class="fields-stack">
+            <div class="input-row">
+              <div class="input-icon-box">
+                <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+              </div>
+              <input type="text" id="emailOrUser" class="input-field" placeholder="Email or User Name." required />
+            </div>
+
+            <div>
+              <div class="input-row">
+                <div class="input-icon-box">
+                  <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                </div>
+                <input type="password" id="password" class="input-field" placeholder="Password." required />
+                <button type="button" class="eye-btn" onclick="togglePass('password', this)" aria-label="Toggle Password">
+                  <svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+              </div>
+              <div class="forgot-row">
+                <a href="#" class="forgot-link" onclick="event.preventDefault(); showToast('Password reset link sent to email.', 'success')">Forgot Password?</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <button type="submit" id="loginBtn" class="btn-login-main">
+              <span style="display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:#0b192c;color:#fde047;font-size:10px;font-weight:900;font-style:normal;">N</span>
+              <span id="loginBtnText">Login Account</span>
+              <span style="font-style: normal; letter-spacing: -2px;">»</span>
+            </button>
+
+            <a href="signup.html" class="btn-signup-link">
+              <span>Signup</span>
+              <span style="color: #fde047; font-weight: 900;">→</span>
+            </a>
+          </div>
+
+          <!-- Live Pro Trading Showcase pulled closer to buttons -->
+          <div class="trading-showcase" aria-label="Live Market Engine Chart">
+            <div class="showcase-top">
+              <span class="live-pill"><i class="live-dot"></i>Live Engine</span>
+              <span class="pair-tag" id="livePairTicker">USDT/NEXUS $1.0482 (+14.8%)</span>
+            </div>
+
+            <div class="chart-canvas-wrap">
+              <canvas id="liveTradeCanvas"></canvas>
+            </div>
+
+            <div class="showcase-chips">
+              <div class="mini-chip">
+                <strong>↻ 24H Payout</strong>
+                <span>Automated Cycle</span>
+              </div>
+              <div class="mini-chip">
+                <strong>♛ VIP 1–6</strong>
+                <span>Tier Rewards</span>
+              </div>
+              <div class="mini-chip">
+                <strong>🛡 2FA + OTP</strong>
+                <span>Vault Guard</span>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://mzqduhqtdlvymeiouhxi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_NtapCzhK706QFomb1adwjQ_luVqjlfu";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function showToast(msg, type = 'error') {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.className = `toast-banner show ${type === 'success' ? 'toast-success' : 'toast-error'}`;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { box.classList.remove('show'); }, 3500);
+    }
+
+    function togglePass(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+      } else {
+        input.type = 'password';
+        btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+      }
+    }
+
+    // Real-time live trading canvas engine (candles + EMA + volume + price line)
+    (function initLiveTradeChart() {
+      const canvas = document.getElementById('liveTradeCanvas');
+      const tickerEl = document.getElementById('livePairTicker');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const candleCount = 26;
+      let price = 1.0482;
+      let basePct = 14.8;
+      let candles = [];
+
+      function seedCandles() {
+        candles = [];
+        let cur = 1.022;
+        for (let i = 0; i < candleCount; i++) {
+          const drift = (Math.random() - 0.43) * 0.0085;
+          const open = cur;
+          const close = Math.max(1.005, open + drift);
+          const high = Math.max(open, close) + Math.random() * 0.0065;
+          const low = Math.min(open, close) - Math.random() * 0.0055;
+          const vol = 0.25 + Math.random() * 0.75;
+          candles.push({ open, close, high, low, vol });
+          cur = close;
+        }
+        price = candles[candles.length - 1].close;
+      }
+
+      seedCandles();
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      setInterval(() => {
+        const last = candles[candles.length - 1];
+        const delta = (Math.random() - 0.44) * 0.0052;
+        last.close = Math.max(1.004, last.close + delta);
+        last.high = Math.max(last.high, last.close + Math.random() * 0.0022);
+        last.low = Math.min(last.low, last.close - Math.random() * 0.0022);
+        last.vol = Math.min(1, Math.max(0.2, last.vol + (Math.random() - 0.5) * 0.18));
+        price = last.close;
+
+        basePct = Math.max(8.2, Math.min(24.6, basePct + (Math.random() - 0.47) * 0.16));
+        if (tickerEl) {
+          tickerEl.textContent = `USDT/NEXUS $${price.toFixed(4)} (+${basePct.toFixed(1)}%)`;
+        }
+      }, 900);
+
+      setInterval(() => {
+        const prev = candles[candles.length - 1];
+        const open = prev.close;
+        const delta = (Math.random() - 0.42) * 0.007;
+        const close = Math.max(1.004, open + delta);
+        const high = Math.max(open, close) + Math.random() * 0.005;
+        const low = Math.min(open, close) - Math.random() * 0.0045;
+        candles.shift();
+        candles.push({ open, close, high, low, vol: 0.35 + Math.random() * 0.65 });
+      }, 3600);
+
+      function renderChart() {
+        const w = canvas.clientWidth || 320;
+        const h = canvas.clientHeight || 96;
+        ctx.clearRect(0, 0, w, h);
+
+        let minP = Infinity, maxP = -Infinity;
+        for (const c of candles) {
+          if (c.low < minP) minP = c.low;
+          if (c.high > maxP) maxP = c.high;
+        }
+        const padP = Math.max(0.003, (maxP - minP) * 0.16);
+        minP -= padP;
+        maxP += padP;
+
+        const plotTop = 8;
+        const volHeight = Math.max(12, h * 0.2);
+        const plotBottom = h - volHeight - 6;
+        const plotH = Math.max(20, plotBottom - plotTop);
+
+        const priceToY = (p) => plotTop + (1 - (p - minP) / (maxP - minP)) * plotH;
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.font = '600 8.5px Inter, sans-serif';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+        ctx.textAlign = 'right';
+
+        for (let i = 0; i < 3; i++) {
+          const y = plotTop + (plotH / 2) * i;
+          ctx.beginPath();
+          ctx.moveTo(4, y);
+          ctx.lineTo(w - 46, y);
+          ctx.stroke();
+
+          const lblPrice = maxP - ((maxP - minP) / 2) * i;
+          ctx.fillText(lblPrice.toFixed(3), w - 4, y + 3);
+        }
+        ctx.setLineDash([]);
+
+        const usableW = Math.max(40, w - 54);
+        const step = usableW / candles.length;
+        const bodyW = Math.max(3, Math.min(9, step * 0.58));
+
+        const emaPts = [];
+        let emaVal = candles[0].close;
+
+        candles.forEach((c, idx) => {
+          const x = 6 + idx * step + step * 0.5;
+          const isBull = c.close >= c.open;
+
+          const vh = c.vol * (volHeight - 2);
+          ctx.fillStyle = isBull ? 'rgba(74, 222, 128, 0.28)' : 'rgba(245, 158, 11, 0.26)';
+          ctx.fillRect(x - bodyW * 0.5, h - vh - 2, bodyW, vh);
+
+          const yHigh = priceToY(c.high);
+          const yLow = priceToY(c.low);
+          ctx.strokeStyle = isBull ? '#4ade80' : '#f59e0b';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(x, yHigh);
+          ctx.lineTo(x, yLow);
+          ctx.stroke();
+
+          const yOpen = priceToY(c.open);
+          const yClose = priceToY(c.close);
+          const top = Math.min(yOpen, yClose);
+          const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+          ctx.fillStyle = isBull ? '#22c55e' : '#f59e0b';
+          ctx.fillRect(x - bodyW * 0.5, top, bodyW, bodyH);
+
+          emaVal = c.close * 0.22 + emaVal * 0.78;
+          emaPts.push({ x, y: priceToY(emaVal) });
+        });
+
+        ctx.beginPath();
+        emaPts.forEach((pt, i) => {
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const lastPt = emaPts[emaPts.length - 1];
+        if (lastPt) {
+          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+          ctx.beginPath();
+          ctx.moveTo(4, lastPt.y);
+          ctx.lineTo(w - 46, lastPt.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.beginPath();
+          ctx.arc(lastPt.x, lastPt.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#fde047';
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = '#071329';
+          ctx.stroke();
+        }
+
+        requestAnimationFrame(renderChart);
+      }
+
+      requestAnimationFrame(renderChart);
+    })();
+
+    const loginForm = document.getElementById('loginForm');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginBtnText = document.getElementById('loginBtnText');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('emailOrUser').value.trim();
+      const password = document.getElementById('password').value;
+
+      loginBtn.disabled = true;
+      loginBtnText.textContent = "Logging in...";
+
+      try {
+        let emailToUse = identifier;
+
+        if (!identifier.includes('@')) {
+          const { data: profileData, error: profileErr } = await supabaseClient
+            .from('profiles')
+            .select('email')
+            .eq('username', identifier)
+            .single();
+
+          if (profileErr || !profileData) {
+            throw new Error("Username not found in profiles table. Please use your Email.");
+          }
+          emailToUse = profileData.email;
+        }
+
+        const { error } = await supabaseClient.auth.signInWithPassword({
+          email: emailToUse,
+          password: password,
+        });
+
+        if (error) throw error;
+
+        showToast("Login successful! Redirecting...", "success");
+        setTimeout(() => {
+          window.location.href = "dashboard.html";
+        }, 1300);
+
+      } catch (err) {
+        showToast(err.message || "Invalid login credentials.");
+        loginBtn.disabled = false;
+        loginBtnText.textContent = "Login Account";
+      }
+    });
+  </script>
+</body>
+</html>
