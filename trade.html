@@ -1,0 +1,2857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trade | NEXUS TRADE</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 6%, rgba(56, 189, 248, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(37, 99, 235, 0.42) 0%, transparent 48%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.25) 0%, transparent 52%),
+        linear-gradient(180deg, #eef6ff 0%, #dbeafe 42%, #eff6ff 78%, #e2e8f0 100%);
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-scene svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .app-viewport {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(5px, 0.85vh, 10px) clamp(7px, 2.2vw, 12px);
+      gap: clamp(4px, 0.7vh, 8px);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      height: clamp(36px, 4.8vh, 46px);
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-mini svg {
+      width: clamp(28px, 4.2vw, 38px);
+      height: clamp(24px, 3.6vw, 32px);
+      filter: drop-shadow(0 2px 4px rgba(180, 83, 9, 0.35));
+    }
+
+    .brand-mini-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.94;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(14.5px, 4.2vw, 21px);
+      letter-spacing: 0.4px;
+    }
+
+    .brand-mini-text span:first-child {
+      color: #0b192c;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .brand-mini-text span:last-child {
+      background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 1px rgba(120, 53, 15, 0.35));
+    }
+
+    .top-icons {
+      display: flex;
+      align-items: center;
+      gap: clamp(5px, 1.8vw, 8px);
+    }
+
+    .icon-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 50%;
+      width: clamp(33px, 4.4vh, 41px);
+      height: clamp(33px, 4.4vh, 41px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      color: #fbbf24;
+    }
+
+    .icon-btn svg {
+      width: clamp(15px, 2.1vh, 19px);
+      height: clamp(15px, 2.1vh, 19px);
+      fill: #fbbf24;
+      color: #fbbf24;
+      display: block;
+    }
+
+    .icon-btn.globe-btn svg {
+      fill: none;
+      stroke: #fbbf24;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: -4px;
+      right: -3px;
+      background: linear-gradient(180deg, #f43f5e 0%, #dc2626 100%);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 900;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.55);
+    }
+
+    .notification-badge.hidden {
+      display: none;
+    }
+
+    .notif-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(7, 19, 44, 0.76);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .notif-modal-backdrop.open {
+      display: flex;
+    }
+
+    .notif-modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 86dvh;
+      background: linear-gradient(180deg, #0b3b8c 0%, #071b46 55%, #06122c 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #f8fafc;
+      box-shadow: 0 14px 36px rgba(7, 19, 44, 0.65);
+    }
+
+    .notif-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+      padding-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .notif-modal-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #fbbf24;
+    }
+
+    .notif-close-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      border-radius: 9px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .notif-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 2px;
+    }
+
+    .notif-empty-state {
+      padding: 26px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #dbeafe;
+    }
+
+    .notif-item-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #e0f2fe 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: #0f172a;
+    }
+
+    .notif-item-img {
+      width: 100%;
+      height: auto;
+      max-height: none;
+      object-fit: contain;
+      border-radius: 9px;
+      border: 1.5px solid #d97706;
+      background: #071b46;
+      display: block;
+    }
+
+    .notif-item-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #0b3b8c;
+    }
+
+    .notif-item-msg {
+      font-size: 11.5px;
+      color: #1e293b;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .notif-item-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .notif-item-meta {
+      font-size: 9px;
+      color: #475569;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .notif-brand-link {
+      color: #b45309;
+      font-weight: 900;
+    }
+
+    .notif-action-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .notif-action-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 10.5px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .notif-action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .notif-save-btn {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      color: #ffffff;
+    }
+
+    .notif-copy-btn {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      color: #120c04;
+    }
+
+    /* NEXUS TRADE Our Journey Modal */
+    .global-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 520;
+      background: rgba(7, 19, 44, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .global-modal-backdrop.open {
+      display: flex;
+    }
+
+    .global-modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88dvh;
+      background: linear-gradient(180deg, #0c44a3 0%, #071b46 58%, #051026 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #f8fafc;
+      box-shadow: 0 14px 36px rgba(7, 19, 44, 0.65);
+      overflow-y: auto;
+    }
+
+    .global-banner-box {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, #e0f2fe 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #0f172a;
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    .global-banner-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .global-banner-heading {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #0b3b8c;
+      line-height: 1.3;
+    }
+
+    .global-verified-pill {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      border: 1px solid #d97706;
+      color: #120c04;
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .global-banner-sub {
+      font-size: 10.5px;
+      color: #334155;
+      line-height: 1.48;
+      font-weight: 600;
+    }
+
+    .global-section-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fbbf24;
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    .global-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .global-milestone-item {
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      border: 1px solid #93c5fd;
+      border-left: 4px solid #f59e0b;
+      border-radius: 11px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #0f172a;
+    }
+
+    .global-ms-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.8px;
+      font-weight: 900;
+      color: #0b3b8c;
+    }
+
+    .global-ms-year {
+      color: #b45309;
+      font-size: 9px;
+      font-weight: 900;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 99px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+
+    .global-ms-desc {
+      font-size: 10px;
+      color: #334155;
+      line-height: 1.44;
+      font-weight: 600;
+    }
+
+    .journey-closing-card {
+      background: linear-gradient(180deg, #0b4a9f 0%, #072658 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #f8fafc;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35);
+    }
+
+    .journey-closing-text {
+      font-size: 10.3px;
+      line-height: 1.48;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .journey-closing-highlight {
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #fde047;
+      font-weight: 900;
+      border-top: 1px dashed rgba(251, 191, 36, 0.45);
+      padding-top: 7px;
+      text-align: center;
+    }
+
+    .trade-scroll-area {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      gap: clamp(4px, 0.7vh, 8px);
+      min-height: 0;
+    }
+
+    .wallet-card {
+      position: relative;
+      background:
+        linear-gradient(
+          90deg,
+          #0b4a9f 0%,
+          #072658 46%,
+          #05132d 56%,
+          #0d56b8 68%,
+          #1d8cf8 82%,
+          #072658 100%
+        );
+      border: 2.2px solid #f59e0b;
+      border-radius: 18px;
+      padding: clamp(6px, 0.95vh, 10px) clamp(8px, 2.5vw, 12px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow:
+        0 6px 18px rgba(11, 59, 140, 0.35),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.75),
+        inset 0 -2px 4px rgba(3, 15, 38, 0.45);
+      flex-shrink: 0;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .wallet-left {
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 2vw, 10px);
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .coin-logo {
+      width: clamp(36px, 5.2vh, 42px);
+      height: clamp(36px, 5.2vh, 42px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 8px rgba(38, 161, 123, 0.65));
+    }
+
+    .coin-logo svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .wallet-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .wallet-label {
+      font-size: clamp(8.5px, 2.2vw, 10px);
+      font-weight: 900;
+      color: #dbeafe;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    .wallet-amount {
+      font-size: clamp(13.5px, 3.9vw, 20.5px);
+      font-weight: 900;
+      color: #4ade80;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      margin-top: 1px;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .crypto-ticker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(4px, 1.4vw, 7px);
+      flex-shrink: 0;
+    }
+
+    .crypto-chip {
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 65%, #05132d 100%);
+      border: 1.6px solid #f59e0b;
+      border-radius: 12px;
+      padding: clamp(6px, 0.85vh, 10px) clamp(4px, 1.2vw, 7px);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 12px rgba(11, 59, 140, 0.22), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      min-width: 0;
+    }
+
+    .crypto-chip .symbol {
+      font-size: clamp(8.5px, 2.2vw, 10px);
+      font-weight: 700;
+      color: #dbeafe;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .crypto-chip .price {
+      font-size: clamp(10.5px, 2.9vw, 13px);
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .crypto-chip .change {
+      font-size: clamp(8.5px, 2.2vw, 9.5px);
+      font-weight: 800;
+      color: #4ade80;
+      white-space: nowrap;
+    }
+
+    .chart-section {
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 62%, #05132d 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 15px;
+      padding: clamp(7px, 1vh, 11px) clamp(8px, 2.4vw, 12px);
+      box-shadow: 0 5px 15px rgba(11, 59, 140, 0.28), inset 0 1.5px 0 rgba(254, 240, 138, 0.6);
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .chart-title {
+      font-size: clamp(10.5px, 2.9vw, 12.5px);
+      font-weight: 900;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .timeframe-tabs {
+      display: flex;
+      gap: 3px;
+    }
+
+    .tf-tab {
+      background: #05132d;
+      border: 1.2px solid rgba(251, 191, 36, 0.55);
+      color: #e2e8f0;
+      font-size: clamp(8.2px, 2.2vw, 9.5px);
+      font-weight: 800;
+      padding: 2px clamp(5px, 1.6vw, 8px);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .tf-tab.active {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      color: #120c04;
+      border-color: #facc15;
+    }
+
+    .chart-sub-price {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .chart-sub-price .pair {
+      font-size: clamp(9px, 2.4vw, 10.5px);
+      font-weight: 700;
+      color: #dbeafe;
+    }
+
+    .chart-sub-price .live-val {
+      font-size: clamp(12.5px, 3.6vw, 15.5px);
+      font-weight: 900;
+      color: #4ade80;
+    }
+
+    .chart-sub-price .live-pct {
+      font-size: clamp(9px, 2.4vw, 10.5px);
+      font-weight: 800;
+      color: #4ade80;
+    }
+
+    .live-candlestick-box {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 54px;
+      padding: 3px;
+      background: #051126;
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 26px 24px;
+      display: flex;
+      align-items: stretch;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 6px;
+    }
+
+    .profits-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: clamp(4px, 1.4vw, 7px);
+      flex-shrink: 0;
+    }
+
+    .profit-mini-card {
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 65%, #05132d 100%);
+      border: 1.6px solid #f59e0b;
+      border-radius: 12px;
+      padding: clamp(6px, 0.9vh, 10px) clamp(8px, 2.4vw, 12px);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 12px rgba(11, 59, 140, 0.22), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      min-width: 0;
+    }
+
+    .profit-mini-card .p-label {
+      font-size: clamp(9px, 2.4vw, 10.5px);
+      font-weight: 700;
+      color: #dbeafe;
+    }
+
+    .profit-mini-card .p-val {
+      font-size: clamp(12.5px, 3.6vw, 15.5px);
+      font-weight: 900;
+      color: #4ade80;
+    }
+
+    .vip-active-card {
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 62%, #05132d 100%);
+      border: 2px solid #4ade80;
+      border-radius: 14px;
+      padding: clamp(7px, 1vh, 11px) clamp(10px, 2.8vw, 14px);
+      box-shadow: 0 5px 15px rgba(11, 59, 140, 0.28), inset 0 1.5px 0 rgba(254, 240, 138, 0.55);
+      flex-shrink: 0;
+    }
+
+    .vip-active-card.locked-plan {
+      border-color: #f59e0b;
+      box-shadow: 0 5px 15px rgba(11, 59, 140, 0.25), inset 0 1.5px 0 rgba(254, 240, 138, 0.5);
+    }
+
+    .vip-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      gap: 6px;
+    }
+
+    .vip-plan-title {
+      font-size: clamp(10.5px, 3vw, 13px);
+      font-weight: 900;
+      color: #ffffff;
+      font-style: italic;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .active-badge-pill {
+      background: rgba(21, 128, 61, 0.35);
+      border: 1px solid #4ade80;
+      color: #4ade80;
+      font-size: clamp(8.5px, 2.3vw, 10px);
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .active-badge-pill.locked {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border-color: #f59e0b;
+      color: #fde047;
+    }
+
+    .vip-details-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: clamp(9px, 2.4vw, 10.5px);
+      color: #e2e8f0;
+      margin-bottom: 5px;
+      gap: 6px;
+    }
+
+    .vip-details-row span {
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5.5px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.3);
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #16a34a 0%, #4ade80 100%);
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    .trade-stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(4px, 1.4vw, 7px);
+      flex-shrink: 0;
+    }
+
+    .trade-stat-box {
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 65%, #05132d 100%);
+      border: 1.8px solid #f59e0b;
+      border-radius: 14px;
+      padding: clamp(7px, 1vh, 11px) clamp(8px, 2.5vw, 13px);
+      box-shadow: 0 5px 15px rgba(11, 59, 140, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.5);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .ts-head {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: clamp(8.8px, 2.3vw, 10.5px);
+      font-weight: 800;
+      color: #e2e8f0;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .ts-head svg {
+      width: 13px;
+      height: 13px;
+      stroke: #fbbf24;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    .ts-value-success {
+      font-size: clamp(11.5px, 3.2vw, 14px);
+      font-weight: 900;
+      color: #4ade80;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .ts-value-pending {
+      color: #fde047 !important;
+    }
+
+    .ts-value-days {
+      font-size: clamp(13.5px, 3.8vw, 16.5px);
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .ts-value-days span {
+      font-size: clamp(10px, 2.7vw, 12px);
+      font-weight: 600;
+      color: #bae6fd;
+    }
+
+    .btn-start-training {
+      width: 100%;
+      background: linear-gradient(90deg, #b45309 0%, #f59e0b 52%, #16a34a 100%);
+      color: #ffffff;
+      border: 2px solid #fef08a;
+      padding: clamp(8px, 1.3vh, 14px) 10px;
+      border-radius: 14px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 5px 18px rgba(180, 83, 9, 0.45);
+      text-transform: uppercase;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      line-height: 1.15;
+    }
+
+    .btn-start-training .btn-main-label {
+      font-size: clamp(11.5px, 3.3vw, 15px);
+      font-style: normal;
+      white-space: nowrap;
+    }
+
+    .btn-start-training .btn-sub-countdown {
+      font-size: clamp(9.5px, 2.6vw, 11px);
+      font-style: normal;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #fef08a;
+      white-space: nowrap;
+    }
+
+    .btn-start-training.cooldown-mode {
+      background: linear-gradient(135deg, #0b3b8c 0%, #071b46 100%);
+      border: 2px solid #f59e0b;
+      color: #fde047;
+      box-shadow: 0 4px 14px rgba(11, 59, 140, 0.35);
+      cursor: pointer;
+    }
+
+    .btn-start-training.locked-mode {
+      background: linear-gradient(135deg, #271b08 0%, #120c04 100%);
+      border: 2px solid #f59e0b;
+      color: #fde047;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.3);
+    }
+
+    .btn-start-training:active {
+      transform: scale(0.98);
+    }
+
+    .trade-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 19, 44, 0.88);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .trade-modal-overlay.show {
+      display: flex;
+    }
+
+    .trade-modal-content {
+      width: 100%;
+      max-width: 375px;
+      background: linear-gradient(180deg, #0b3b8c 0%, #071b46 60%, #051126 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 15px;
+      color: #ffffff;
+      box-shadow: 0 0 34px rgba(11, 59, 140, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .forex-popup-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+      padding-bottom: 8px;
+    }
+
+    .forex-pair-box {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+    }
+
+    .forex-pair-name {
+      font-size: 13px;
+      font-weight: 900;
+      color: #fbbf24;
+      letter-spacing: 0.4px;
+    }
+
+    .forex-live-quote {
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 1px;
+    }
+
+    .forex-quote-up {
+      color: #4ade80;
+    }
+
+    .forex-quote-down {
+      color: #f87171;
+    }
+
+    .forex-timer-pill {
+      background: rgba(21, 128, 61, 0.25);
+      border: 1.5px solid #4ade80;
+      color: #4ade80;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 14px;
+      font-weight: 900;
+      min-width: 56px;
+      text-align: center;
+    }
+
+    .forex-chart-stage {
+      width: 100%;
+      height: 150px;
+      background: #051126;
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 28px 25px;
+    }
+
+    .forex-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .forex-telemetry-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .forex-tele-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      border-radius: 9px;
+      padding: 6px 4px;
+    }
+
+    .forex-tele-lbl {
+      font-size: 8.5px;
+      color: #bae6fd;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .forex-tele-val {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #4ade80;
+      margin-top: 2px;
+    }
+
+    .forex-progress-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .forex-progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b 0%, #4ade80 100%);
+      transition: width 0.12s linear;
+    }
+
+    .pulse-status {
+      font-size: 11px;
+      color: #e2e8f0;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .error-popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 19, 44, 0.86);
+      backdrop-filter: blur(5px);
+      z-index: 200;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .error-popup-overlay.show {
+      display: flex;
+    }
+
+    .error-popup-card {
+      width: 100%;
+      max-width: 350px;
+      background: linear-gradient(180deg, #0b3b8c 0%, #071b46 65%, #051126 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 16px;
+      padding: 18px 16px;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 0 28px rgba(11, 59, 140, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .error-popup-card.completed-mode {
+      border-color: #4ade80;
+    }
+
+    .error-popup-badge {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #fde047;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .error-popup-card.completed-mode .error-popup-badge {
+      color: #4ade80;
+    }
+
+    .error-popup-msg {
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.35;
+    }
+
+    .error-popup-congrats {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fde047;
+      line-height: 1.3;
+    }
+
+    .error-popup-profit {
+      font-size: 14px;
+      font-weight: 900;
+      color: #4ade80;
+      line-height: 1.35;
+    }
+
+    .error-popup-sub {
+      font-size: 12px;
+      font-weight: 800;
+      color: #dbeafe;
+      line-height: 1.45;
+    }
+
+    .error-popup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .error-popup-actions.single-action {
+      grid-template-columns: 1fr;
+    }
+
+    .err-btn-close {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .err-btn-deposit {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      border: none;
+      color: #120c04;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .bottom-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: linear-gradient(180deg, #0c2348 0%, #071329 52%, #132a4e 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 20px;
+      padding: clamp(4px, 0.75vh, 8px) 4px;
+      flex-shrink: 0;
+      box-shadow:
+        0 6px 20px rgba(7, 19, 44, 0.45),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.65);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-decoration: none;
+      color: #e2e8f0;
+      font-size: clamp(8px, 2.2vw, 10px);
+      font-weight: 700;
+      transition: 0.2s;
+      white-space: nowrap;
+      padding: 3px clamp(5px, 2vw, 8px);
+      border-radius: 13px;
+    }
+
+    .nav-item.active {
+      color: #facc15;
+      background: radial-gradient(circle at 50% 35%, rgba(245, 158, 11, 0.35), rgba(24, 15, 4, 0.92));
+      border: 1.3px solid #f59e0b;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.5);
+    }
+
+    .nav-item:hover {
+      color: #fde047;
+    }
+
+    .nav-item svg {
+      width: clamp(15px, 2.2vh, 19px);
+      height: clamp(15px, 2.2vh, 19px);
+      fill: currentColor;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      z-index: 999;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      max-width: 92%;
+      text-align: center;
+      transition: transform 0.3s ease;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+    }
+    .toast-banner.show { transform: translateX(-50%) translateY(0); }
+    .toast-success { background: #132e24; border: 1.5px solid #22c55e; color: #bbf7d0; }
+    .toast-error { background: #3b1219; border: 1.5px solid #ef4444; color: #fecaca; }
+  </style>
+</head>
+<body>
+
+  <div id="toastBox" class="toast-banner"></div>
+
+  <div id="notifModal" class="notif-modal-backdrop" onclick="if(event.target.id==='notifModal') closeNotifModal()">
+    <div class="notif-modal-card" onclick="event.stopPropagation()">
+      <div class="notif-modal-header">
+        <span class="notif-modal-title">Notifications</span>
+        <button type="button" class="notif-close-btn" onclick="closeNotifModal()">✕ Close</button>
+      </div>
+      <div id="notifModalList" class="notif-list">
+        <div class="notif-empty-state">No Notification yet</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEXUS TRADE Our Journey Modal -->
+  <div id="globalHistoryModal" class="global-modal-backdrop" onclick="if(event.target.id==='globalHistoryModal') closeGlobalHistoryModal()">
+    <div class="global-modal-card" onclick="event.stopPropagation()">
+      <div class="notif-modal-header">
+        <span class="notif-modal-title">🌐 NEXUS TRADE — Our Journey</span>
+        <button type="button" class="notif-close-btn" onclick="closeGlobalHistoryModal()">✕ Close</button>
+      </div>
+
+      <div class="global-banner-box">
+        <div class="global-banner-top">
+          <span class="global-banner-heading">OUR JOURNEY — A Journey That Started With One Thought</span>
+          <span class="global-verified-pill">Our Story</span>
+        </div>
+        <div class="global-banner-sub">
+          Nexus Trade was not made in one day. It was made from one question.
+        </div>
+        <div class="global-banner-sub">
+          Every day, millions of people in the world want to do trading, but they don't understand where to start, whom to trust, and how to keep their money safe. We saw this problem and decided to solve it.
+        </div>
+        <div class="global-banner-sub">
+          Our aim was never to make just a platform. Our aim was to make a place where a new person can also understand easily, and an old trader can also do his work in a better way.
+        </div>
+      </div>
+
+      <div class="global-section-label">In This Journey, We Kept 3 Things On Top</div>
+      <div class="global-timeline">
+        <div class="global-milestone-item">
+          <div class="global-ms-head">
+            <span>1. Simplicity — Easy To Understand</span>
+            <span class="global-ms-year">Top #1</span>
+          </div>
+          <div class="global-ms-desc">
+            Trading should not be a game of difficult words. That is why we kept everything so easy that a person who comes for the first time should not get confused.
+          </div>
+        </div>
+
+        <div class="global-milestone-item">
+          <div class="global-ms-head">
+            <span>2. Transparency — Clear Talk</span>
+            <span class="global-ms-year">Top #2</span>
+          </div>
+          <div class="global-ms-desc">
+            What is there, is clear. Nothing is hidden. The user should know what is happening with him, where his money is, and what is his profit and loss.
+          </div>
+        </div>
+
+        <div class="global-milestone-item">
+          <div class="global-ms-head">
+            <span>3. Consistency — Becoming Better Every Day</span>
+            <span class="global-ms-year">Top #3</span>
+          </div>
+          <div class="global-ms-desc">
+            We never claim that we are perfect. We claim that we try to become a little better every day. Sometimes in design, sometimes in security, sometimes in support.
+          </div>
+        </div>
+      </div>
+
+      <div class="journey-closing-card">
+        <div class="journey-closing-text">
+          Today Nexus Trade is running on the same thought. We are neither in a hurry, nor in show-off. We have come for a long race, where the win belongs to the one who never breaks the trust of his users.
+        </div>
+        <div class="journey-closing-highlight">
+          This is not just a platform, this is a responsibility. And this journey has just started.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Blue + Gold Background Scene -->
+  <div class="bg-scene">
+    <svg viewBox="0 0 440 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyBlueBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f8fbff"/>
+          <stop offset="45%" stop-color="#dbeafe"/>
+          <stop offset="100%" stop-color="#eff6ff"/>
+        </linearGradient>
+        <linearGradient id="royalSweepA" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#2563eb"/>
+          <stop offset="55%" stop-color="#0b4a9f"/>
+          <stop offset="100%" stop-color="#062354"/>
+        </linearGradient>
+        <linearGradient id="royalSweepB" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85"/>
+          <stop offset="55%" stop-color="#1d4ed8" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#071b46"/>
+        </linearGradient>
+        <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="50%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+        <pattern id="dotGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.4" fill="#64748b" fill-opacity="0.28"/>
+        </pattern>
+      </defs>
+
+      <rect width="440" height="900" fill="url(#skyBlueBg)"/>
+      <rect x="115" y="0" width="160" height="110" fill="url(#dotGrid)"/>
+
+      <path d="M 275 0 L 440 0 L 440 245 Q 345 170, 225 145 Z" fill="url(#royalSweepA)"/>
+      <path d="M 330 0 L 440 0 L 440 165 Q 375 110, 285 0 Z" fill="url(#royalSweepB)"/>
+      <path d="M 268 0 L 284 0 L 208 158 L 194 152 Z" fill="url(#goldRibbon)"/>
+      <path d="M 315 0 L 327 0 L 235 162 L 224 156 Z" fill="url(#goldRibbon)" opacity="0.75"/>
+
+      <path d="M 0 650 Q 170 595, 440 705 L 440 900 L 0 900 Z" fill="url(#royalSweepA)" opacity="0.22"/>
+      <path d="M 0 795 Q 210 735, 440 830 L 440 900 L 0 900 Z" fill="url(#royalSweepB)" opacity="0.78"/>
+      <path d="M 0 790 Q 210 730, 440 825" fill="none" stroke="url(#goldRibbon)" stroke-width="5"/>
+    </svg>
+  </div>
+
+  <div class="app-viewport">
+    <header class="top-bar">
+      <div class="brand-mini">
+        <svg viewBox="0 0 42 36" fill="none">
+          <path d="M3 30L13 8L22 22L32 5" stroke="#d97706" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24 5H34V15" stroke="#facc15" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-mini-text">
+          <span>NEXUS</span>
+          <span>TRADE</span>
+        </div>
+      </div>
+
+      <div class="top-icons">
+        <button type="button" class="icon-btn" onclick="openNotifModal()" title="Notifications" aria-label="Notifications">
+          <span id="notifBadge" class="notification-badge hidden">0</span>
+          <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        </button>
+        <button type="button" class="icon-btn globe-btn" onclick="openGlobalHistoryModal()" title="Our Journey" aria-label="Our Journey">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="4.2" ry="9" />
+            <line x1="3.5" y1="9" x2="20.5" y2="9" />
+            <line x1="3.5" y1="15" x2="20.5" y2="15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="trade-scroll-area">
+      <div class="wallet-card">
+        <div class="wallet-left">
+          <div class="coin-logo" aria-label="USDT Monogram">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="tradeUsdtSphere" cx="32%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#50d2a8"/>
+                  <stop offset="55%" stop-color="#26a17b"/>
+                  <stop offset="100%" stop-color="#11664c"/>
+                </radialGradient>
+                <linearGradient id="tradeUsdtGoldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="50%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+              </defs>
+              <circle cx="32" cy="32" r="29" fill="url(#tradeUsdtSphere)" stroke="url(#tradeUsdtGoldRim)" stroke-width="3.2"/>
+              <circle cx="32" cy="32" r="24.5" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+              <path d="M18 19.5H46V25.5H35.5V29.8C42.9 30.2 48 31.8 48 33.9C48 36 42.9 37.6 35.5 38V48.5H28.5V38C21.1 37.6 16 36 16 33.9C16 31.8 21.1 30.2 28.5 29.8V25.5H18V19.5Z" fill="#ffffff"/>
+              <ellipse cx="32" cy="33.7" rx="11.2" ry="3.2" fill="url(#tradeUsdtSphere)"/>
+            </svg>
+          </div>
+          <div class="wallet-info">
+            <div class="wallet-label">BALANCE</div>
+            <div class="wallet-amount" id="tradeWalletBal">$0.00 USDT</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="crypto-ticker-grid">
+        <div class="crypto-chip">
+          <div class="symbol">BTC / USDT</div>
+          <div class="price" id="btcPrice">$78,420.50</div>
+          <div class="change" id="btcChange">+3.42%</div>
+        </div>
+        <div class="crypto-chip">
+          <div class="symbol">ETH / USDT</div>
+          <div class="price" id="ethPrice">$2,845.10</div>
+          <div class="change" id="ethChange">+2.18%</div>
+        </div>
+        <div class="crypto-chip">
+          <div class="symbol">SOL / USDT</div>
+          <div class="price" id="solPrice">$176.85</div>
+          <div class="change" id="solChange">+5.64%</div>
+        </div>
+      </div>
+
+      <div class="chart-section">
+        <div class="chart-header">
+          <div class="chart-title">📈 Live Market Chart</div>
+          <div class="timeframe-tabs">
+            <button type="button" class="tf-tab active" onclick="setTimeframe('1M', this)">1M</button>
+            <button type="button" class="tf-tab" onclick="setTimeframe('5M', this)">5M</button>
+            <button type="button" class="tf-tab" onclick="setTimeframe('1H', this)">1H</button>
+            <button type="button" class="tf-tab" onclick="setTimeframe('1D', this)">1D</button>
+          </div>
+        </div>
+        <div class="chart-sub-price">
+          <span class="pair">BTC / USDT</span>
+          <span class="live-val" id="chartLivePrice">$78,420.50</span>
+          <span class="live-pct" id="chartLivePct">+3.42%</span>
+        </div>
+        <div class="live-candlestick-box">
+          <svg id="liveChartSvg" class="chart-svg" viewBox="0 0 380 110" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="areaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#22c55e" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#22c55e" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            <polygon id="liveChartArea" fill="url(#areaGrad)" points="" />
+            <polyline id="liveChartLine" fill="none" stroke="#22c55e" stroke-width="2" points="" />
+            <line id="livePriceGuide" x1="0" y1="55" x2="380" y2="55" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3 3" opacity="0.7" />
+            <circle id="livePriceDot" cx="350" cy="55" r="3.5" fill="#22c55e" stroke="#ffffff" stroke-width="1.2" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="profits-grid-4">
+        <div class="profit-mini-card">
+          <div class="p-label">Daily Profit</div>
+          <div class="p-val" id="tradeDailyProfit">$0.00</div>
+        </div>
+        <div class="profit-mini-card">
+          <div class="p-label">Total Profit</div>
+          <div class="p-val" id="tradeTotalProfit">$0.00</div>
+        </div>
+      </div>
+
+      <div class="vip-active-card locked-plan" id="tradePlanCard">
+        <div class="vip-top-row">
+          <div class="vip-plan-title" id="tradeVipTitle">VIP Level 1 - VIP Trader Plan</div>
+          <span class="active-badge-pill locked" id="tradePlanBadge">Locked (0%)</span>
+        </div>
+        <div class="vip-details-row">
+          <div id="tradePlanRate">Daily Rate: <span>1.8% Daily</span></div>
+          <div id="tradePlanMin">Min Balance: <span>$20</span></div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="tradePlanProgress"></div>
+        </div>
+      </div>
+
+      <div class="trade-stats-row">
+        <div class="trade-stat-box">
+          <div class="ts-head">
+            <svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>Today Status</span>
+          </div>
+          <div class="ts-value-success ts-value-pending" id="todayClaimStatus">⏳ Pending Claim</div>
+        </div>
+        <div class="trade-stat-box">
+          <div class="ts-head">
+            <svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <span>Completed Days</span>
+          </div>
+          <div class="ts-value-days" id="completedDaysCount">0 <span>Days</span></div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-start-training locked-mode" id="startTradeBtn" onclick="startTradingPulse()">
+        <span class="btn-main-label" id="tradeBtnMainText">🔒 LOCKED • MIN $20 REQUIRED</span>
+        <span class="btn-sub-countdown" id="tradeBtnCountdown" style="display:none;"></span>
+      </button>
+    </main>
+
+    <nav class="bottom-nav">
+      <a href="dashboard.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="promotions.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        <span>Promotions</span>
+      </a>
+      <a href="trade.html" class="nav-item active">
+        <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+        <span>Trade</span>
+      </a>
+      <a href="span.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8.009 8.009 0 0 1-8 8zm1-13h-2v5.41l3.29 3.3 1.42-1.42L13 11.59z"/></svg>
+        <span>Trade Span</span>
+      </a>
+      <a href="asset.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.89-2-2V5c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 .89 2 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        <span>Asset</span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="trade-modal-overlay" id="tradeModal">
+    <div class="trade-modal-content">
+      <div class="forex-popup-head">
+        <div class="forex-pair-box">
+          <span class="forex-pair-name">📊 EUR/USD LIVE FOREX</span>
+          <span class="forex-live-quote forex-quote-up" id="forexLiveQuote">1.08450 (+0.18%)</span>
+        </div>
+        <div class="forex-timer-pill" id="tradeTimer">10s</div>
+      </div>
+
+      <div class="forex-chart-stage">
+        <svg id="forexLiveSvg" class="forex-svg" viewBox="0 0 340 150" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="forexAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#22c55e" stop-opacity="0.35" />
+              <stop offset="100%" stop-color="#22c55e" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          <polygon id="forexChartArea" fill="url(#forexAreaGrad)" points="" />
+          <polyline id="forexChartLine" fill="none" stroke="#22c55e" stroke-width="2.2" points="" />
+          <line id="forexPriceLine" x1="0" y1="75" x2="340" y2="75" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4 3" opacity="0.8" />
+          <circle id="forexPriceDot" cx="305" cy="75" r="4" fill="#22c55e" stroke="#ffffff" stroke-width="1.3" />
+        </svg>
+      </div>
+
+      <div class="forex-telemetry-bar">
+        <div class="forex-tele-box">
+          <div class="forex-tele-lbl">Current Plan</div>
+          <div class="forex-tele-val" id="forexPlanTag" style="color:#fbbf24;">VIP Level 1</div>
+        </div>
+        <div class="forex-tele-box">
+          <div class="forex-tele-lbl">Est. Profit</div>
+          <div class="forex-tele-val" id="forexEstProfit">+$0.00</div>
+        </div>
+        <div class="forex-tele-box">
+          <div class="forex-tele-lbl">Lot Volume</div>
+          <div class="forex-tele-val" id="forexLotSize" style="color:#38bdf8;">0.10 Lot</div>
+        </div>
+      </div>
+
+      <div class="forex-progress-wrap">
+        <div class="forex-progress-bar" id="forexProgressBar"></div>
+      </div>
+
+      <div class="pulse-status" id="pulseStatusText">Connecting to live forex liquidity feed...</div>
+    </div>
+  </div>
+
+  <div class="error-popup-overlay" id="insufficientBalancePopup" onclick="closeBalancePopupOnOutside(event)">
+    <div class="error-popup-card" id="statusPopupCard" onclick="event.stopPropagation()">
+      <div class="error-popup-badge" id="popupBadgeText">⚠️ Trading Access Denied</div>
+      <div class="error-popup-msg" id="popupErrorMessage">Insufficient balance. Minimum $20 required to start trading.</div>
+      <div class="error-popup-congrats" id="popupCongratsText" style="display:none;">Congratulations</div>
+      <div class="error-popup-profit" id="popupTodayProfitText" style="display:none;">Today Profit $0.00</div>
+      <div class="error-popup-sub" id="popupErrorSub">
+        Your current wallet balance is <strong id="popupCurrentBalText">$0.00</strong>. Please deposit at least $20.00 USDT to unlock VIP Level 1 and claim daily trading profit.
+      </div>
+      <div class="error-popup-actions" id="popupActionsRow">
+        <button type="button" class="err-btn-close" onclick="closeBalancePopup()">Close</button>
+        <button type="button" class="err-btn-deposit" id="popupDepositBtn" onclick="goToDepositPage()">Deposit Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://mzqduhqtdlvymeiouhxi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_NtapCzhK706QFomb1adwjQ_luVqjlfu";
+    const SEEN_NOTIF_KEY = "nexus_seen_announcement_ids";
+    const CLAIMED_LOCK_KEY = "nexus_daily_trade_claimed_utc";
+    const TRADE_SNAPSHOT_PREFIX = "nexus_trade_snapshot_";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUserId = null;
+    let currentBalance = 0;
+    let currentDailyProfit = 0;
+    let currentTotalProfit = 0;
+    let currentCompletedDays = 0;
+    let validDirectA50Count = 0;
+    let validDirectA100Count = 0;
+    let validDirectA200Count = 0;
+    let validIndirectBC20Count = 0;
+    let validIndirectBC50Count = 0;
+    let hasClaimedTodayUtc = false;
+    let claimedTodayUtcDate = null;
+    let isTradingCompletedPopupMode = false;
+    let nextClaimUtcTimestamp = null;
+    let countdownInterval = null;
+    let currentAnnouncements = [];
+    let dbReadAnnouncementIds = new Set();
+    let notifChannel = null;
+    let tradeRealtimeChannel = null;
+
+    let vipPlans = [
+      { level: 1, name: 'VIP Trader Plan', minBal: 20, rate: 1.8, reqA50: 0, reqA100: 0, reqA200: 0, reqBC20: 0, reqBC50: 0 },
+      { level: 2, name: 'Pro Elite Plan', minBal: 200, rate: 2.0, reqA50: 3, reqA100: 0, reqA200: 0, reqBC20: 3, reqBC50: 0 },
+      { level: 3, name: 'Master Venture Plan', minBal: 300, rate: 2.5, reqA50: 0, reqA100: 2, reqA200: 0, reqBC20: 5, reqBC50: 0 },
+      { level: 4, name: 'Quantum Prime Plan', minBal: 500, rate: 3.5, reqA50: 0, reqA100: 3, reqA200: 0, reqBC20: 2, reqBC50: 3 },
+      { level: 5, name: 'Titanium Alpha Plan', minBal: 1000, rate: 4.0, reqA50: 0, reqA100: 3, reqA200: 0, reqBC20: 5, reqBC50: 5 },
+      { level: 6, name: 'Nexus Legend Plan', minBal: 2000, rate: 5.5, reqA50: 0, reqA100: 3, reqA200: 2, reqBC20: 5, reqBC50: 5 }
+    ];
+
+    function getCurrentUtcDateStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function saveTradeSnapshot(userId) {
+      if (!userId) return;
+      try {
+        localStorage.setItem(`${TRADE_SNAPSHOT_PREFIX}${userId}`, JSON.stringify({
+          balance: currentBalance,
+          dailyProfit: currentDailyProfit,
+          totalProfit: currentTotalProfit,
+          completedDays: currentCompletedDays,
+          utcDate: getCurrentUtcDateStr(),
+          claimedToday: hasClaimedTodayUtc
+        }));
+      } catch (e) {}
+    }
+
+    function hydrateTradeSnapshot(userId) {
+      if (!userId) return false;
+      try {
+        const raw = localStorage.getItem(`${TRADE_SNAPSHOT_PREFIX}${userId}`);
+        if (!raw) return false;
+        const snap = JSON.parse(raw);
+        if (!snap) return false;
+        const todayUtc = getCurrentUtcDateStr();
+        currentBalance = parseFloat(snap.balance || 0) || 0;
+        currentTotalProfit = parseFloat(snap.totalProfit || 0) || 0;
+        currentCompletedDays = parseInt(snap.completedDays || 0, 10) || 0;
+        currentDailyProfit = snap.utcDate === todayUtc ? (parseFloat(snap.dailyProfit || 0) || 0) : 0;
+        if (snap.utcDate === todayUtc && snap.claimedToday) {
+          lockClaimedForTodayUtc(todayUtc);
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function readPersistedClaimLock(userId) {
+      if (!userId) return null;
+      try {
+        const raw = localStorage.getItem(CLAIMED_LOCK_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.userId === userId && typeof parsed.utcDate === 'string') {
+          return parsed.utcDate;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function writePersistedClaimLock(userId, utcDateStr) {
+      if (!userId) return;
+      try {
+        if (!utcDateStr) {
+          localStorage.removeItem(CLAIMED_LOCK_KEY);
+          return;
+        }
+        localStorage.setItem(CLAIMED_LOCK_KEY, JSON.stringify({ userId, utcDate: utcDateStr }));
+      } catch (e) {}
+    }
+
+    function lockClaimedForTodayUtc(utcDateStr = getCurrentUtcDateStr()) {
+      hasClaimedTodayUtc = true;
+      claimedTodayUtcDate = utcDateStr;
+      nextClaimUtcTimestamp = getNextUtcMidnightMs();
+      if (currentUserId) {
+        writePersistedClaimLock(currentUserId, utcDateStr);
+      }
+    }
+
+    function clearClaimedLockIfNewUtcDay() {
+      const todayUtc = getCurrentUtcDateStr();
+      const persisted = readPersistedClaimLock(currentUserId);
+      if (persisted && persisted !== todayUtc) {
+        writePersistedClaimLock(currentUserId, null);
+      }
+      if (claimedTodayUtcDate && claimedTodayUtcDate !== todayUtc) {
+        claimedTodayUtcDate = null;
+        hasClaimedTodayUtc = false;
+        isTradingCompletedPopupMode = false;
+        nextClaimUtcTimestamp = null;
+      }
+    }
+
+    function isLockedForTodayUtc(todayUtc = getCurrentUtcDateStr()) {
+      clearClaimedLockIfNewUtcDay();
+      const persisted = readPersistedClaimLock(currentUserId);
+      return hasClaimedTodayUtc || claimedTodayUtcDate === todayUtc || persisted === todayUtc;
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.className = `toast-banner show ${type === 'success' ? 'toast-success' : 'toast-error'}`;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { box.classList.remove('show'); }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatAnnouncedUtcDateTime(rawCreatedAt) {
+      const d = rawCreatedAt ? new Date(rawCreatedAt) : new Date();
+      const target = Number.isNaN(d.getTime()) ? new Date() : d;
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const year = target.getUTCFullYear();
+      const month = pad2(target.getUTCMonth() + 1);
+      const day = pad2(target.getUTCDate());
+      const hours = pad2(target.getUTCHours());
+      const minutes = pad2(target.getUTCMinutes());
+      const seconds = pad2(target.getUTCSeconds());
+      return `${year}-${month}-${day} UTC ${hours}:${minutes}:${seconds}`;
+    }
+
+    function openGlobalHistoryModal() {
+      const modal = document.getElementById('globalHistoryModal');
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeGlobalHistoryModal() {
+      const modal = document.getElementById('globalHistoryModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function getSeenStorageKey(uid = currentUserId) {
+      return `${SEEN_NOTIF_KEY}_${uid || 'guest'}`;
+    }
+
+    function readSeenIds(uid = currentUserId) {
+      try {
+        const raw = localStorage.getItem(getSeenStorageKey(uid));
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.map(String) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeSeenIds(ids, uid = currentUserId) {
+      try {
+        localStorage.setItem(
+          getSeenStorageKey(uid),
+          JSON.stringify(Array.from(new Set(ids.map(String))).slice(0, 200))
+        );
+      } catch (e) {}
+    }
+
+    async function loadReadAnnouncementIdsFromDb(uid = currentUserId) {
+      if (!uid) return dbReadAnnouncementIds;
+      try {
+        const { data, error } = await supabaseClient
+          .from('announcement_reads')
+          .select('announcement_id')
+          .eq('user_id', uid);
+
+        if (error || !Array.isArray(data)) {
+          return dbReadAnnouncementIds;
+        }
+
+        const nextSet = new Set(data.map(r => String(r.announcement_id)));
+        dbReadAnnouncementIds = nextSet;
+        const merged = Array.from(new Set([...readSeenIds(uid), ...nextSet]));
+        writeSeenIds(merged, uid);
+        return nextSet;
+      } catch (e) {
+        return dbReadAnnouncementIds;
+      }
+    }
+
+    async function persistReadAnnouncementsToDb(ids, uid = currentUserId) {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const cleanIds = Array.from(
+        new Set(
+          (ids || [])
+            .map(v => String(v ?? '').trim())
+            .filter(s => uuidRegex.test(s))
+        )
+      );
+      if (!uid || cleanIds.length === 0) return;
+
+      cleanIds.forEach(id => dbReadAnnouncementIds.add(id));
+      writeSeenIds([...readSeenIds(uid), ...cleanIds], uid);
+
+      try {
+        const { error } = await supabaseClient.rpc('mark_announcements_read', {
+          p_announcement_ids: cleanIds
+        });
+        if (!error) return;
+      } catch (e) {}
+
+      try {
+        const rows = cleanIds.map(announcement_id => ({
+          user_id: uid,
+          announcement_id
+        }));
+        await supabaseClient
+          .from('announcement_reads')
+          .upsert(rows, { onConflict: 'user_id,announcement_id', ignoreDuplicates: true });
+      } catch (e) {}
+    }
+
+    function updateNotifBadge() {
+      const badge = document.getElementById('notifBadge');
+      if (!badge) return;
+      const seen = new Set([
+        ...readSeenIds(currentUserId),
+        ...Array.from(dbReadAnnouncementIds)
+      ]);
+      const unreadCount = currentAnnouncements.filter(
+        n => n && n.id != null && !seen.has(String(n.id))
+      ).length;
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.textContent = '0';
+        badge.classList.add('hidden');
+      }
+    }
+
+    function buildFullPostText(item) {
+      const parts = [];
+      if (item?.title) parts.push(String(item.title).trim());
+      if (item?.message) parts.push(String(item.message).trim());
+      if (item?.image_url && !String(item.image_url).startsWith('data:')) {
+        parts.push(String(item.image_url).trim());
+      }
+      parts.push(`www.NexusTradeLive\n${formatAnnouncedUtcDateTime(item?.created_at)}`);
+      return parts.join('\n\n');
+    }
+
+    async function copyAnnouncementPost(index) {
+      const item = currentAnnouncements[index];
+      if (!item) return;
+      const textToCopy = buildFullPostText(item);
+      if (!textToCopy) {
+        showToast("Nothing to copy", "error");
+        return;
+      }
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(textToCopy);
+          showToast("Post copied!", "success");
+          return;
+        }
+      } catch (e) {}
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = textToCopy;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast("Post copied!", "success");
+      } catch (err) {
+        showToast("Copy failed", "error");
+      } finally {
+        document.body.removeChild(tempArea);
+      }
+    }
+
+    function triggerDownloadHref(href, filename) {
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    async function saveAnnouncementPicture(index) {
+      const item = currentAnnouncements[index];
+      const imgUrl = String(item?.image_url || '').trim();
+      if (!imgUrl) {
+        showToast("No picture in this post", "error");
+        return;
+      }
+
+      const safeTitle = String(item?.title || 'nexus-trade-post')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'nexus-trade-post';
+
+      try {
+        if (imgUrl.startsWith('data:image/')) {
+          const extMatch = imgUrl.match(/^data:image\/([a-zA-Z0-9+]+);/);
+          const ext = (extMatch && extMatch[1]) ? extMatch[1].replace('jpeg', 'jpg') : 'jpg';
+          triggerDownloadHref(imgUrl, `${safeTitle}.${ext}`);
+          showToast("Picture saved!", "success");
+          return;
+        }
+
+        const resp = await fetch(imgUrl, { mode: 'cors' });
+        if (!resp.ok) throw new Error('Fetch failed');
+        const blob = await resp.blob();
+        const ext = (blob.type && blob.type.split('/')[1]) ? blob.type.split('/')[1].replace('jpeg', 'jpg') : 'jpg';
+        const blobUrl = URL.createObjectURL(blob);
+        triggerDownloadHref(blobUrl, `${safeTitle}.${ext}`);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        showToast("Picture saved!", "success");
+      } catch (err) {
+        const link = document.createElement('a');
+        link.href = imgUrl;
+        link.download = `${safeTitle}.jpg`;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Opened picture to save", "success");
+      }
+    }
+
+    function renderAnnouncementsModal() {
+      const container = document.getElementById('notifModalList');
+      if (!container) return;
+
+      if (!currentAnnouncements.length) {
+        container.innerHTML = `<div class="notif-empty-state">No Notification yet</div>`;
+        return;
+      }
+
+      container.innerHTML = currentAnnouncements.map((item, idx) => {
+        const imgUrl = String(item.image_url || '').trim();
+        const imgHtml = imgUrl
+          ? `<img src="${escapeHtml(imgUrl)}" alt="Notification Picture" class="notif-item-img" onerror="this.style.display='none'" />`
+          : '';
+        const saveBtnHtml = imgUrl
+          ? `<button type="button" class="notif-action-btn notif-save-btn" onclick="saveAnnouncementPicture(${idx})">Save</button>`
+          : '';
+        const announcedUtc = formatAnnouncedUtcDateTime(item.created_at);
+        return `
+          <article class="notif-item-card">
+            ${imgHtml}
+            <div class="notif-item-title">${escapeHtml(item.title || 'Announcement')}</div>
+            <div class="notif-item-msg">${escapeHtml(item.message || '')}</div>
+            <div class="notif-item-footer">
+              <div class="notif-item-meta">
+                <span class="notif-brand-link">www.NexusTradeLive</span>
+                <span>${escapeHtml(announcedUtc)}</span>
+              </div>
+              <div class="notif-action-btns">
+                ${saveBtnHtml}
+                <button type="button" class="notif-action-btn notif-copy-btn" onclick="copyAnnouncementPost(${idx})">Copy</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openNotifModal() {
+      renderAnnouncementsModal();
+      const modal = document.getElementById('notifModal');
+      if (modal) modal.classList.add('open');
+
+      const idsToMark = currentAnnouncements
+        .filter(n => n && n.id != null)
+        .map(n => String(n.id));
+
+      const seen = readSeenIds(currentUserId);
+      writeSeenIds([...seen, ...idsToMark], currentUserId);
+      idsToMark.forEach(id => dbReadAnnouncementIds.add(id));
+      updateNotifBadge();
+
+      if (currentUserId && idsToMark.length > 0) {
+        persistReadAnnouncementsToDb(idsToMark, currentUserId);
+      }
+    }
+
+    function closeNotifModal() {
+      const modal = document.getElementById('notifModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    async function loadAnnouncements() {
+      const [{ data, error }] = await Promise.all([
+        supabaseClient
+          .from('broadcast_notifications')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(30),
+        loadReadAnnouncementIdsFromDb(currentUserId)
+      ]);
+
+      if (!error && Array.isArray(data)) {
+        currentAnnouncements = data;
+      } else {
+        currentAnnouncements = [];
+      }
+
+      updateNotifBadge();
+      if (document.getElementById('notifModal')?.classList.contains('open')) {
+        renderAnnouncementsModal();
+      }
+    }
+
+    function subscribeRealtimeAnnouncements() {
+      if (notifChannel) return;
+      notifChannel = supabaseClient
+        .channel('public:broadcast_notifications:trade')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'broadcast_notifications' },
+          async (payload) => {
+            await loadAnnouncements();
+            const newTitle = payload?.new?.title || 'New Notification';
+            showToast(`📢 ${newTitle}`, 'success');
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'DELETE', schema: 'public', table: 'broadcast_notifications' },
+          async () => {
+            await loadAnnouncements();
+          }
+        )
+        .subscribe();
+    }
+
+    let chartBase = 78420.50;
+    let chartMultiplier = 1.0;
+    let chartSeries = [];
+
+    function seedChartSeries() {
+      chartSeries = [];
+      let val = 58;
+      for (let i = 0; i < 28; i++) {
+        val += (Math.random() - 0.47) * 8;
+        val = Math.max(22, Math.min(88, val));
+        chartSeries.push(val);
+      }
+      renderMarketChart();
+    }
+
+    function renderMarketChart() {
+      const lineEl = document.getElementById('liveChartLine');
+      const areaEl = document.getElementById('liveChartArea');
+      const dotEl = document.getElementById('livePriceDot');
+      const guideEl = document.getElementById('livePriceGuide');
+      if (!lineEl || !areaEl || !chartSeries.length) return;
+
+      const width = 380;
+      const height = 110;
+      const padTop = 10;
+      const padBottom = 10;
+      const usableH = height - padTop - padBottom;
+      const stepX = width / (chartSeries.length - 1);
+
+      const pts = chartSeries.map((v, idx) => {
+        const x = (idx * stepX).toFixed(1);
+        const norm = Math.max(0, Math.min(1, (v - 18) / 76));
+        const y = (height - padBottom - norm * usableH).toFixed(1);
+        return `${x},${y}`;
+      });
+
+      const lastPt = pts[pts.length - 1].split(',');
+      lineEl.setAttribute('points', pts.join(' '));
+      areaEl.setAttribute('points', `0,${height} ${pts.join(' ')} ${width},${height}`);
+      if (dotEl) {
+        dotEl.setAttribute('cx', lastPt[0]);
+        dotEl.setAttribute('cy', lastPt[1]);
+      }
+      if (guideEl) {
+        guideEl.setAttribute('y1', lastPt[1]);
+        guideEl.setAttribute('y2', lastPt[1]);
+      }
+    }
+
+    function setTimeframe(tf, btn) {
+      document.querySelectorAll('.tf-tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const map = { '1M': 1.0, '5M': 1.012, '1H': 1.028, '1D': 1.054 };
+      chartMultiplier = map[tf] || 1.0;
+      seedChartSeries();
+      updateTickerPrices();
+    }
+
+    function updateTickerPrices() {
+      const delta = (Math.random() - 0.48) * 140;
+      chartBase = Math.max(60000, chartBase + delta);
+      const btc = chartBase * chartMultiplier;
+      const eth = btc * 0.03628;
+      const sol = btc * 0.002255;
+
+      const pct = (((btc - 75800) / 75800) * 100).toFixed(2);
+      const sign = Number(pct) >= 0 ? '+' : '';
+
+      document.getElementById('btcPrice').textContent = `$${btc.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('ethPrice').textContent = `$${eth.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('solPrice').textContent = `$${sol.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      document.getElementById('btcChange').textContent = `${sign}${pct}%`;
+      document.getElementById('chartLivePrice').textContent = `$${btc.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('chartLivePct').textContent = `${sign}${pct}%`;
+
+      const prev = chartSeries[chartSeries.length - 1] || 56;
+      const next = Math.max(22, Math.min(88, prev + (Math.random() - 0.47) * 9));
+      chartSeries.push(next);
+      if (chartSeries.length > 28) chartSeries.shift();
+      renderMarketChart();
+    }
+
+    seedChartSeries();
+    setInterval(updateTickerPrices, 2200);
+
+    function planMeetsAllRequirements(plan, balance) {
+      const bal = parseFloat(balance) || 0;
+      if (bal < (Number(plan.minBal) || 0)) return false;
+      if (validDirectA50Count < (Number(plan.reqA50) || 0)) return false;
+      if (validDirectA100Count < (Number(plan.reqA100) || 0)) return false;
+      if (validDirectA200Count < (Number(plan.reqA200) || 0)) return false;
+      if (validIndirectBC20Count < (Number(plan.reqBC20) || 0)) return false;
+      if (validIndirectBC50Count < (Number(plan.reqBC50) || 0)) return false;
+      return true;
+    }
+
+    function getUserPlan(balance) {
+      const bal = parseFloat(balance) || 0;
+      const sorted = [...vipPlans].sort((a, b) => a.level - b.level);
+      const basePlan = sorted[0] || { level: 1, name: 'VIP Trader Plan', minBal: 20, rate: 1.8 };
+      if (bal < (basePlan.minBal || 20)) return null;
+
+      let activePlan = basePlan;
+      for (const plan of sorted) {
+        if (plan.level === basePlan.level) {
+          activePlan = plan;
+          continue;
+        }
+        if (planMeetsAllRequirements(plan, bal)) {
+          activePlan = plan;
+        } else {
+          break;
+        }
+      }
+      return activePlan;
+    }
+
+    async function loadTeamRequirementCounts(userId) {
+      validDirectA50Count = 0;
+      validDirectA100Count = 0;
+      validDirectA200Count = 0;
+      validIndirectBC20Count = 0;
+      validIndirectBC50Count = 0;
+
+      try {
+        const { data: directs } = await supabaseClient
+          .from('profiles')
+          .select('id, balance, total_deposited, is_valid, sponsor_a_id, referred_by')
+          .neq('id', userId)
+          .or(`sponsor_a_id.eq.${userId},and(sponsor_a_id.is.null,referred_by.eq.${userId})`);
+
+        const directIds = [];
+        for (const m of (Array.isArray(directs) ? directs : [])) {
+          const vol = Math.max(parseFloat(m.total_deposited || 0), parseFloat(m.balance || 0));
+          const isValid = Boolean(m.is_valid) || vol >= 20;
+          if (isValid && vol >= 50) validDirectA50Count += 1;
+          if (isValid && vol >= 100) validDirectA100Count += 1;
+          if (isValid && vol >= 200) validDirectA200Count += 1;
+          if (m.id) directIds.push(m.id);
+        }
+
+        if (directIds.length > 0) {
+          const { data: levelB } = await supabaseClient
+            .from('profiles')
+            .select('id, balance, total_deposited, is_valid, sponsor_a_id')
+            .in('sponsor_a_id', directIds);
+
+          const bIds = [];
+          for (const b of (Array.isArray(levelB) ? levelB : [])) {
+            const vol = Math.max(parseFloat(b.total_deposited || 0), parseFloat(b.balance || 0));
+            const isValid = Boolean(b.is_valid) || vol >= 20;
+            if (isValid && vol >= 20) validIndirectBC20Count += 1;
+            if (isValid && vol >= 50) validIndirectBC50Count += 1;
+            if (b.id) bIds.push(b.id);
+          }
+
+          if (bIds.length > 0) {
+            const { data: levelC } = await supabaseClient
+              .from('profiles')
+              .select('id, balance, total_deposited, is_valid, sponsor_a_id')
+              .in('sponsor_a_id', bIds);
+
+            for (const c of (Array.isArray(levelC) ? levelC : [])) {
+              const vol = Math.max(parseFloat(c.total_deposited || 0), parseFloat(c.balance || 0));
+              const isValid = Boolean(c.is_valid) || vol >= 20;
+              if (isValid && vol >= 20) validIndirectBC20Count += 1;
+              if (isValid && vol >= 50) validIndirectBC50Count += 1;
+            }
+          }
+        }
+      } catch (e) {
+        validDirectA50Count = 0;
+        validDirectA100Count = 0;
+        validDirectA200Count = 0;
+        validIndirectBC20Count = 0;
+        validIndirectBC50Count = 0;
+      }
+    }
+
+    function getNextUtcMidnightMs() {
+      const now = new Date();
+      return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0, 0);
+    }
+
+    function formatRemainingHms(msRemaining) {
+      const totalSec = Math.max(0, Math.floor(msRemaining / 1000));
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    function formatNextTradeUtcLabel(msRemaining) {
+      return `Next Trade at ${formatRemainingHms(msRemaining)} UTC`;
+    }
+
+    function extractUtcDateStr(claimRow) {
+      if (!claimRow) return '';
+      const candidates = [
+        claimRow.utc_day,
+        claimRow.claim_date_utc,
+        claimRow.claimed_at
+      ];
+      for (const raw of candidates) {
+        if (!raw) continue;
+        if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.trim())) {
+          return raw.trim().slice(0, 10);
+        }
+        const parsed = new Date(raw);
+        if (!Number.isNaN(parsed.getTime())) {
+          return parsed.toISOString().slice(0, 10);
+        }
+      }
+      return '';
+    }
+
+    function refreshCompletedPopupCountdown() {
+      const popupEl = document.getElementById('insufficientBalancePopup');
+      const subEl = document.getElementById('popupErrorSub');
+      if (!popupEl || !subEl || !isTradingCompletedPopupMode || !popupEl.classList.contains('show')) return;
+      const rem = (nextClaimUtcTimestamp || getNextUtcMidnightMs()) - Date.now();
+      subEl.textContent = formatNextTradeUtcLabel(rem);
+    }
+
+    function openTradingCompletedPopup(earnedProfit = currentDailyProfit) {
+      isTradingCompletedPopupMode = true;
+      nextClaimUtcTimestamp = getNextUtcMidnightMs();
+      const cardEl = document.getElementById('statusPopupCard');
+      const badgeEl = document.getElementById('popupBadgeText');
+      const msgEl = document.getElementById('popupErrorMessage');
+      const congratsEl = document.getElementById('popupCongratsText');
+      const profitEl = document.getElementById('popupTodayProfitText');
+      const subEl = document.getElementById('popupErrorSub');
+      const actionsEl = document.getElementById('popupActionsRow');
+
+      const shownProfit = Number(parseFloat(earnedProfit || 0) || 0).toFixed(2);
+
+      if (cardEl) cardEl.classList.add('completed-mode');
+      if (badgeEl) badgeEl.style.display = 'none';
+      if (msgEl) msgEl.textContent = 'Trade Completed';
+      if (congratsEl) {
+        congratsEl.style.display = 'block';
+        congratsEl.textContent = 'Congratulations';
+      }
+      if (profitEl) {
+        profitEl.style.display = 'block';
+        profitEl.textContent = `Today Profit $${shownProfit}`;
+      }
+      if (subEl) {
+        const rem = nextClaimUtcTimestamp - Date.now();
+        subEl.textContent = formatNextTradeUtcLabel(rem);
+      }
+      if (actionsEl) {
+        actionsEl.classList.add('single-action');
+        actionsEl.innerHTML = `<button type="button" class="err-btn-close" onclick="closeBalancePopup()">Close</button>`;
+      }
+      document.getElementById('insufficientBalancePopup').classList.add('show');
+    }
+
+    function updateTradeActionButtonState() {
+      const todayUtc = getCurrentUtcDateStr();
+      const lockedToday = isLockedForTodayUtc(todayUtc);
+      const btn = document.getElementById('startTradeBtn');
+      const mainLabel = document.getElementById('tradeBtnMainText');
+      const countdownEl = document.getElementById('tradeBtnCountdown');
+      if (!btn || !mainLabel || !countdownEl) return;
+
+      const plan = getUserPlan(currentBalance);
+      const minFirst = vipPlans[0]?.minBal || 20;
+
+      if (lockedToday) {
+        hasClaimedTodayUtc = true;
+        claimedTodayUtcDate = todayUtc;
+        if (!nextClaimUtcTimestamp) nextClaimUtcTimestamp = getNextUtcMidnightMs();
+        btn.disabled = false;
+        btn.classList.remove('locked-mode');
+        btn.classList.add('cooldown-mode');
+        mainLabel.textContent = 'Trading completed';
+        countdownEl.style.display = 'block';
+        const rem = (nextClaimUtcTimestamp || getNextUtcMidnightMs()) - Date.now();
+        countdownEl.textContent = formatNextTradeUtcLabel(rem);
+        refreshCompletedPopupCountdown();
+        return;
+      }
+
+      countdownEl.style.display = 'none';
+      btn.classList.remove('cooldown-mode');
+
+      if (!plan) {
+        btn.disabled = false;
+        btn.classList.add('locked-mode');
+        mainLabel.textContent = `🔒 LOCKED • MIN $${minFirst} REQUIRED`;
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('locked-mode');
+        mainLabel.textContent = `⚡ CLAIM DAILY TRADING (${plan.rate}% • VIP ${plan.level})`;
+      }
+    }
+
+    function startUtcCountdownTicker() {
+      if (countdownInterval) clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        const todayUtc = getCurrentUtcDateStr();
+        clearClaimedLockIfNewUtcDay();
+        if (!isLockedForTodayUtc(todayUtc)) {
+          updateTradeActionButtonState();
+          return;
+        }
+        const rem = (nextClaimUtcTimestamp || getNextUtcMidnightMs()) - Date.now();
+        if (rem <= 0) {
+          writePersistedClaimLock(currentUserId, null);
+          claimedTodayUtcDate = null;
+          hasClaimedTodayUtc = false;
+          isTradingCompletedPopupMode = false;
+          currentDailyProfit = 0;
+          document.getElementById('tradeDailyProfit').textContent = '$0.00';
+          const statusEl = document.getElementById('todayClaimStatus');
+          statusEl.textContent = '⏳ Pending Claim';
+          statusEl.classList.add('ts-value-pending');
+          updateTradeActionButtonState();
+        } else {
+          updateTradeActionButtonState();
+        }
+      }, 1000);
+    }
+
+    function renderTradeState() {
+      const todayUtc = getCurrentUtcDateStr();
+      const lockedToday = isLockedForTodayUtc(todayUtc);
+      document.getElementById('tradeWalletBal').textContent = `$${currentBalance.toFixed(2)} USDT`;
+      document.getElementById('tradeDailyProfit').textContent = `$${currentDailyProfit.toFixed(2)}`;
+      document.getElementById('tradeTotalProfit').textContent = `$${currentTotalProfit.toFixed(2)}`;
+      document.getElementById('completedDaysCount').innerHTML = `${currentCompletedDays} <span>Days</span>`;
+
+      const statusEl = document.getElementById('todayClaimStatus');
+      if (lockedToday) {
+        statusEl.textContent = '✓ Claimed Today';
+        statusEl.classList.remove('ts-value-pending');
+      } else {
+        statusEl.textContent = '⏳ Pending Claim';
+        statusEl.classList.add('ts-value-pending');
+      }
+
+      const plan = getUserPlan(currentBalance);
+      const cardEl = document.getElementById('tradePlanCard');
+      const titleEl = document.getElementById('tradeVipTitle');
+      const badgeEl = document.getElementById('tradePlanBadge');
+      const rateEl = document.getElementById('tradePlanRate');
+      const minEl = document.getElementById('tradePlanMin');
+      const progEl = document.getElementById('tradePlanProgress');
+
+      const minFirst = vipPlans[0]?.minBal || 20;
+
+      if (plan) {
+        cardEl.classList.remove('locked-plan');
+        titleEl.textContent = `VIP Level ${plan.level} - ${plan.name}`;
+        badgeEl.textContent = 'Active (100%)';
+        badgeEl.classList.remove('locked');
+        rateEl.innerHTML = `Daily Rate: <span>${plan.rate}% Daily</span>`;
+        minEl.innerHTML = `Min Balance: <span>$${plan.minBal}</span>`;
+        progEl.style.width = '100%';
+      } else {
+        cardEl.classList.add('locked-plan');
+        titleEl.textContent = `VIP Level 1 - ${vipPlans[0]?.name || 'VIP Trader Plan'}`;
+        badgeEl.textContent = 'Locked (0%)';
+        badgeEl.classList.add('locked');
+        const firstRate = vipPlans[0]?.rate || 1.8;
+        rateEl.innerHTML = `Daily Rate: <span>${firstRate}% Daily</span>`;
+        minEl.innerHTML = `Min Balance: <span>$${minFirst}</span>`;
+        const pct = Math.min(100, Math.max(0, Math.round((currentBalance / minFirst) * 100)));
+        progEl.style.width = `${pct}%`;
+      }
+
+      updateTradeActionButtonState();
+    }
+
+    function openBalancePopup(customMsg) {
+      isTradingCompletedPopupMode = false;
+      const minFirst = vipPlans[0]?.minBal || 20;
+      const cardEl = document.getElementById('statusPopupCard');
+      const badgeEl = document.getElementById('popupBadgeText');
+      const msgEl = document.getElementById('popupErrorMessage');
+      const congratsEl = document.getElementById('popupCongratsText');
+      const profitEl = document.getElementById('popupTodayProfitText');
+      const subEl = document.getElementById('popupErrorSub');
+      const actionsEl = document.getElementById('popupActionsRow');
+
+      if (cardEl) cardEl.classList.remove('completed-mode');
+      if (congratsEl) congratsEl.style.display = 'none';
+      if (profitEl) profitEl.style.display = 'none';
+      if (badgeEl) {
+        badgeEl.style.display = 'block';
+        badgeEl.textContent = '⚠️ Trading Access Denied';
+      }
+      if (msgEl) {
+        msgEl.textContent = customMsg || `Insufficient balance. Minimum $${minFirst} required to start trading.`;
+      }
+      if (subEl) {
+        subEl.innerHTML =
+          `Your current wallet balance is <strong id="popupCurrentBalText">$${currentBalance.toFixed(2)}</strong>. Please deposit at least $${minFirst}.00 USDT to unlock VIP Level 1 and claim daily trading profit.`;
+      }
+      if (actionsEl) {
+        actionsEl.classList.remove('single-action');
+        actionsEl.innerHTML = `
+          <button type="button" class="err-btn-close" onclick="closeBalancePopup()">Close</button>
+          <button type="button" class="err-btn-deposit" id="popupDepositBtn" onclick="goToDepositPage()">Deposit Now</button>
+        `;
+      }
+      document.getElementById('insufficientBalancePopup').classList.add('show');
+    }
+
+    function closeBalancePopup() {
+      isTradingCompletedPopupMode = false;
+      document.getElementById('insufficientBalancePopup').classList.remove('show');
+    }
+
+    function closeBalancePopupOnOutside(event) {
+      if (event.target.id === 'insufficientBalancePopup') {
+        closeBalancePopup();
+      }
+    }
+
+    function goToDepositPage() {
+      closeBalancePopup();
+      window.location.href = "asset.html";
+    }
+
+    async function loadTradeData() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.replace("login.html");
+        return;
+      }
+
+      currentUserId = session.user.id;
+      clearClaimedLockIfNewUtcDay();
+
+      // Instant hydrate from cached DB snapshot so UI shows immediately
+      if (hydrateTradeSnapshot(currentUserId)) {
+        renderTradeState();
+      }
+
+      // Parallel DB queries (zero waterfall)
+      const [vipRes, profileRes, claimsRes] = await Promise.all([
+        supabaseClient
+          .from('vip_levels')
+          .select('*')
+          .eq('is_active', true)
+          .order('level', { ascending: true }),
+        supabaseClient
+          .from('profiles')
+          .select('*')
+          .eq('id', currentUserId)
+          .maybeSingle(),
+        supabaseClient
+          .from('trade_claims')
+          .select('*')
+          .eq('user_id', currentUserId),
+        loadTeamRequirementCounts(currentUserId),
+        loadAnnouncements()
+      ]);
+
+      const vipRows = vipRes?.data;
+      if (Array.isArray(vipRows) && vipRows.length > 0) {
+        vipPlans = vipRows.map(r => ({
+          level: Number(r.level),
+          name: r.name || `VIP Level ${r.level}`,
+          minBal: Number(r.min_balance),
+          rate: Number(r.daily_rate),
+          reqA50: Number(r.req_direct_a_50 || 0),
+          reqA100: Number(r.req_direct_a_100 || 0),
+          reqA200: Number(r.req_direct_a_200 || 0),
+          reqBC20: Number(r.req_indirect_bc_20 || 0),
+          reqBC50: Number(r.req_indirect_bc_50 || 0)
+        }));
+      }
+
+      const profile = profileRes?.data;
+      currentBalance = parseFloat(profile?.balance ?? profile?.wallet_balance ?? 0) || 0;
+      currentTotalProfit = parseFloat(profile?.total_profit ?? profile?.total_income ?? 0) || 0;
+
+      const todayUtc = getCurrentUtcDateStr();
+      const profileUtcDate = String(profile?.daily_profit_utc_date || '').slice(0, 10);
+      const isDailyToday = profileUtcDate === todayUtc;
+      currentDailyProfit = isDailyToday ? (parseFloat(profile?.daily_profit || 0) || 0) : 0;
+
+      const claims = claimsRes?.data;
+      const claimsErr = claimsRes?.error;
+      if (!claimsErr && Array.isArray(claims)) {
+        currentCompletedDays = claims.length;
+        const todayClaim = claims.find(c => extractUtcDateStr(c) === todayUtc);
+        if (todayClaim) {
+          lockClaimedForTodayUtc(todayUtc);
+          if (parseFloat(todayClaim.profit_amount || 0) > currentDailyProfit) {
+            currentDailyProfit = parseFloat(todayClaim.profit_amount || 0);
+          }
+        } else if (!isLockedForTodayUtc(todayUtc)) {
+          hasClaimedTodayUtc = false;
+          nextClaimUtcTimestamp = null;
+        }
+      } else {
+        currentCompletedDays = parseInt(profile?.completed_trade_days || 0, 10) || 0;
+        if (!isLockedForTodayUtc(todayUtc)) {
+          hasClaimedTodayUtc = false;
+          nextClaimUtcTimestamp = null;
+        }
+      }
+
+      saveTradeSnapshot(currentUserId);
+      renderTradeState();
+      startUtcCountdownTicker();
+
+      if (!tradeRealtimeChannel && currentUserId) {
+        tradeRealtimeChannel = supabaseClient
+          .channel(`trade_live_${currentUserId}`)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${currentUserId}` },
+            () => loadTradeData()
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'trade_claims', filter: `user_id=eq.${currentUserId}` },
+            () => loadTradeData()
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'vip_levels' },
+            () => loadTradeData()
+          )
+          .subscribe();
+      }
+
+      subscribeRealtimeAnnouncements();
+    }
+
+    let forexAnimTimer = null;
+    let forexSeries = [];
+    let forexQuoteVal = 1.08450;
+
+    function initForexSimulation(plan, estProfit) {
+      forexQuoteVal = 1.08450;
+      forexSeries = [];
+      let y = 78;
+      for (let i = 0; i < 24; i++) {
+        y += (Math.random() - 0.48) * 10;
+        y = Math.max(22, Math.min(126, y));
+        forexSeries.push(y);
+      }
+      document.getElementById('forexPlanTag').textContent = `VIP Level ${plan.level}`;
+      document.getElementById('forexEstProfit').textContent = `+$${estProfit.toFixed(2)}`;
+      const lotSize = (Math.max(0.1, currentBalance / 200)).toFixed(2);
+      document.getElementById('forexLotSize').textContent = `${lotSize} Lot`;
+      document.getElementById('forexProgressBar').style.width = '0%';
+      renderForexStep(0, 10, estProfit);
+    }
+
+    function renderForexStep(elapsedSec, totalSec, estProfit) {
+      const stepShift = (Math.random() - 0.46) * 0.00045;
+      forexQuoteVal = Math.max(1.05000, forexQuoteVal + stepShift);
+      const pctChange = (((forexQuoteVal - 1.08250) / 1.08250) * 100).toFixed(2);
+      const isUp = Number(pctChange) >= 0;
+
+      const quoteEl = document.getElementById('forexLiveQuote');
+      if (quoteEl) {
+        quoteEl.textContent = `${forexQuoteVal.toFixed(5)} (${isUp ? '+' : ''}${pctChange}%)`;
+        quoteEl.className = `forex-live-quote ${isUp ? 'forex-quote-up' : 'forex-quote-down'}`;
+      }
+
+      const lastY = forexSeries[forexSeries.length - 1] || 75;
+      const nextY = Math.max(20, Math.min(128, lastY + (Math.random() - 0.46) * 13));
+      forexSeries.push(nextY);
+      if (forexSeries.length > 24) forexSeries.shift();
+
+      const svgW = 340;
+      const svgH = 150;
+      const stepX = svgW / (forexSeries.length - 1);
+      const pts = forexSeries.map((val, idx) => `${(idx * stepX).toFixed(1)},${val.toFixed(1)}`);
+      const endCoord = pts[pts.length - 1].split(',');
+
+      const lineEl = document.getElementById('forexChartLine');
+      const areaEl = document.getElementById('forexChartArea');
+      const dotEl = document.getElementById('forexPriceDot');
+      const guideEl = document.getElementById('forexPriceLine');
+
+      if (lineEl) lineEl.setAttribute('points', pts.join(' '));
+      if (areaEl) areaEl.setAttribute('points', `0,${svgH} ${pts.join(' ')} ${svgW},${svgH}`);
+      if (dotEl) {
+        dotEl.setAttribute('cx', endCoord[0]);
+        dotEl.setAttribute('cy', endCoord[1]);
+      }
+      if (guideEl) {
+        guideEl.setAttribute('y1', endCoord[1]);
+        guideEl.setAttribute('y2', endCoord[1]);
+      }
+
+      const progressPct = Math.min(100, Math.round((elapsedSec / totalSec) * 100));
+      const barEl = document.getElementById('forexProgressBar');
+      if (barEl) barEl.style.width = `${progressPct}%`;
+
+      const runningProfit = (estProfit * (progressPct / 100)).toFixed(2);
+      const estEl = document.getElementById('forexEstProfit');
+      if (estEl) estEl.textContent = `+$${runningProfit}`;
+    }
+
+    function stopForexSimulation() {
+      if (forexAnimTimer) {
+        clearInterval(forexAnimTimer);
+        forexAnimTimer = null;
+      }
+    }
+
+    async function startTradingPulse() {
+      const todayUtc = getCurrentUtcDateStr();
+      if (isLockedForTodayUtc(todayUtc)) {
+        updateTradeActionButtonState();
+        openTradingCompletedPopup(currentDailyProfit);
+        return;
+      }
+
+      const plan = getUserPlan(currentBalance);
+      const minFirst = vipPlans[0]?.minBal || 20;
+      if (!plan || currentBalance < minFirst) {
+        openBalancePopup(`Insufficient balance. Minimum $${minFirst} required to start trading.`);
+        return;
+      }
+
+      const estProfit = Number((currentBalance * (plan.rate / 100)).toFixed(2));
+      const modal = document.getElementById('tradeModal');
+      const timerEl = document.getElementById('tradeTimer');
+      const statusText = document.getElementById('pulseStatusText');
+
+      modal.classList.add('show');
+      initForexSimulation(plan, estProfit);
+
+      let sec = 10;
+      const totalSec = 10;
+      timerEl.textContent = `${sec}s`;
+      statusText.textContent = `Executing EUR/USD liquidity trade (${plan.rate}% daily)...`;
+
+      const interval = setInterval(async () => {
+        sec--;
+        const elapsed = totalSec - sec;
+        timerEl.textContent = `${Math.max(0, sec)}s`;
+        renderForexStep(elapsed, totalSec, estProfit);
+
+        if (sec === 6) statusText.textContent = `Capturing live EUR/USD pip spread for VIP Level ${plan.level}...`;
+        if (sec === 3) statusText.textContent = `Finalizing daily profit settlement (+$${estProfit.toFixed(2)} USDT)...`;
+
+        if (sec <= 0) {
+          clearInterval(interval);
+          stopForexSimulation();
+          document.getElementById('forexProgressBar').style.width = '100%';
+          statusText.textContent = "Settling daily profit on server...";
+
+          try {
+            const { data: rpcRes, error: rpcErr } = await supabaseClient.rpc('claim_daily_trade');
+
+            if (rpcErr) {
+              throw new Error(rpcErr.message || "RPC claim_daily_trade failed");
+            }
+
+            if (rpcRes && rpcRes.ok === false) {
+              modal.classList.remove('show');
+              if (rpcRes.code === 'ALREADY_CLAIMED_TODAY') {
+                lockClaimedForTodayUtc(getCurrentUtcDateStr());
+                updateTradeActionButtonState();
+                openTradingCompletedPopup(currentDailyProfit);
+              } else {
+                openBalancePopup(rpcRes.message || "Unable to claim daily profit.");
+              }
+              return;
+            }
+
+            const credited = parseFloat(rpcRes?.profit_earned ?? estProfit);
+            if (rpcRes && rpcRes.new_balance !== undefined) {
+              currentBalance = parseFloat(rpcRes.new_balance);
+            } else {
+              currentBalance = Number((currentBalance + credited).toFixed(2));
+            }
+            if (rpcRes && rpcRes.daily_profit !== undefined) {
+              currentDailyProfit = parseFloat(rpcRes.daily_profit);
+            } else {
+              currentDailyProfit = Number((currentDailyProfit + credited).toFixed(2));
+            }
+            if (rpcRes && rpcRes.total_profit !== undefined) {
+              currentTotalProfit = parseFloat(rpcRes.total_profit);
+            } else {
+              currentTotalProfit = Number((currentTotalProfit + credited).toFixed(2));
+            }
+            if (rpcRes && rpcRes.completed_days !== undefined) {
+              currentCompletedDays = parseInt(rpcRes.completed_days, 10);
+            } else {
+              currentCompletedDays += 1;
+            }
+
+            lockClaimedForTodayUtc(getCurrentUtcDateStr());
+            saveTradeSnapshot(currentUserId);
+
+            modal.classList.remove('show');
+            renderTradeState();
+            startUtcCountdownTicker();
+            openTradingCompletedPopup(credited);
+          } catch (err) {
+            console.error("Trade claim error:", err);
+            modal.classList.remove('show');
+            const errMsg = String(err?.message || "");
+            if (errMsg.toLowerCase().includes("already claimed") || errMsg.toLowerCase().includes("trading completed")) {
+              lockClaimedForTodayUtc(getCurrentUtcDateStr());
+              saveTradeSnapshot(currentUserId);
+              renderTradeState();
+              startUtcCountdownTicker();
+              openTradingCompletedPopup(currentDailyProfit);
+            } else {
+              showToast(err.message || "Failed to claim daily profit. Please try again.", "error");
+            }
+          }
+        }
+      }, 1000);
+    }
+
+    loadTradeData();
+  </script>
+
+</body>
+</html>
