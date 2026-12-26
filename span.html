@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Win Span | NEXUS TRADE</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 6%, rgba(56, 189, 248, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(37, 99, 235, 0.42) 0%, transparent 48%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.25) 0%, transparent 52%),
+        linear-gradient(180deg, #eef6ff 0%, #dbeafe 42%, #eff6ff 78%, #e2e8f0 100%);
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-scene svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .app-viewport {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(5px, env(safe-area-inset-top))
+        clamp(6px, 1.9vw, 11px)
+        max(5px, env(safe-area-inset-bottom));
+      gap: clamp(4px, 0.65vh, 7px);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      height: clamp(34px, 4.6vh, 44px);
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-mini svg {
+      width: clamp(28px, 4vw, 36px);
+      height: clamp(24px, 3.5vw, 30px);
+      filter: drop-shadow(0 2px 4px rgba(180, 83, 9, 0.35));
+    }
+
+    .brand-mini-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.94;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(14.5px, 4vw, 20px);
+      letter-spacing: 0.4px;
+    }
+
+    .brand-mini-text span:first-child {
+      color: #0b192c;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .brand-mini-text span:last-child {
+      background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 1px rgba(120, 53, 15, 0.35));
+    }
+
+    .top-icons {
+      display: flex;
+      align-items: center;
+      gap: clamp(5px, 1.6vw, 8px);
+    }
+
+    .admin-panel-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 2px solid #f59e0b;
+      color: #fbbf24;
+      border-radius: 999px;
+      height: clamp(32px, 4.2vh, 39px);
+      padding: 0 9px;
+      font-size: clamp(8.5px, 2.2vw, 10px);
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      white-space: nowrap;
+    }
+
+    .admin-panel-btn.hidden {
+      display: none;
+    }
+
+    .icon-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 50%;
+      width: clamp(32px, 4.2vh, 39px);
+      height: clamp(32px, 4.2vh, 39px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      color: #fbbf24;
+    }
+
+    .icon-btn svg {
+      width: clamp(14px, 2vh, 18px);
+      height: clamp(14px, 2vh, 18px);
+      fill: #fbbf24;
+      color: #fbbf24;
+      display: block;
+    }
+
+    .icon-btn.globe-btn svg {
+      fill: none;
+      stroke: #fbbf24;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: -4px;
+      right: -3px;
+      background: linear-gradient(180deg, #f43f5e 0%, #dc2626 100%);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 900;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.55);
+    }
+
+    .notification-badge.hidden {
+      display: none;
+    }
+
+    .global-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 620;
+      background: rgba(7, 19, 44, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .global-modal-backdrop.open {
+      display: flex;
+    }
+
+    .global-modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88dvh;
+      background: linear-gradient(180deg, #0c44a3 0%, #071b46 58%, #051026 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #f8fafc;
+      box-shadow: 0 14px 36px rgba(7, 19, 44, 0.65);
+      overflow-y: auto;
+    }
+
+    .global-banner-box {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, #e0f2fe 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #0f172a;
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    .global-banner-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .global-banner-heading {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #0b3b8c;
+      line-height: 1.3;
+    }
+
+    .global-verified-pill {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      border: 1px solid #d97706;
+      color: #120c04;
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .global-banner-sub {
+      font-size: 10.5px;
+      color: #334155;
+      line-height: 1.48;
+      font-weight: 600;
+    }
+
+    .global-section-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fbbf24;
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    .global-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .global-milestone-item {
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      border: 1px solid #93c5fd;
+      border-left: 4px solid #f59e0b;
+      border-radius: 11px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #0f172a;
+    }
+
+    .global-ms-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.8px;
+      font-weight: 900;
+      color: #0b3b8c;
+    }
+
+    .global-ms-year {
+      color: #b45309;
+      font-size: 9px;
+      font-weight: 900;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 99px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+
+    .global-ms-desc {
+      font-size: 10px;
+      color: #334155;
+      line-height: 1.44;
+      font-weight: 600;
+    }
+
+    .journey-closing-card {
+      background: linear-gradient(180deg, #0b4a9f 0%, #072658 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #f8fafc;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35);
+    }
+
+    .journey-closing-text {
+      font-size: 10.3px;
+      line-height: 1.48;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .journey-closing-highlight {
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #fde047;
+      font-weight: 900;
+      border-top: 1px dashed rgba(251, 191, 36, 0.45);
+      padding-top: 7px;
+      text-align: center;
+    }
+
+    .span-scroll-area {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      gap: clamp(4px, 0.65vh, 7px);
+      min-height: 0;
+    }
+
+    /* Wallet Card: Copied from asset.html .asset-balance-card with slightly larger Balance & Fund */
+    .wallet-card {
+      position: relative;
+      background:
+        linear-gradient(
+          90deg,
+          #0b4a9f 0%,
+          #072658 46%,
+          #05132d 56%,
+          #0d56b8 68%,
+          #1d8cf8 82%,
+          #072658 100%
+        );
+      border: 2.2px solid #f59e0b;
+      border-radius: 18px;
+      padding: clamp(9px, 1.3vh, 13px) clamp(9px, 2.5vw, 14px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow:
+        0 6px 18px rgba(11, 59, 140, 0.35),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.75),
+        inset 0 -2px 4px rgba(3, 15, 38, 0.45);
+      flex-shrink: 0;
+      gap: clamp(6px, 1.6vw, 10px);
+      overflow: hidden;
+    }
+
+    .wallet-left {
+      display: flex;
+      align-items: center;
+      gap: clamp(7px, 2vw, 11px);
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .coin-logo {
+      width: clamp(42px, 5.9vh, 50px);
+      height: clamp(42px, 5.9vh, 50px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 8px rgba(38, 161, 123, 0.65));
+    }
+
+    .coin-logo svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .wallet-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    /* Asset-matched BALANCE label (slightly enlarged for Span) */
+    .wc-label {
+      font-size: clamp(14.5px, 4vw, 18px);
+      font-weight: 900;
+      color: #fde047;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      line-height: 1.04;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+
+    /* Asset-matched USDT Fund value (noticeably larger than BALANCE) */
+    .wc-value {
+      font-size: clamp(18.5px, 5.1vw, 25.5px);
+      font-weight: 900;
+      color: #4ade80;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      margin-top: 1px;
+      line-height: 1.08;
+      letter-spacing: 0.15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wallet-divider {
+      width: 1.5px;
+      align-self: stretch;
+      margin: 2px 0;
+      background: linear-gradient(180deg, transparent, rgba(147, 197, 253, 0.5), transparent);
+      flex-shrink: 0;
+    }
+
+    .wc-right-badges {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .chance-box {
+      background: linear-gradient(180deg, #061838 0%, #030d20 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 12px;
+      padding: clamp(3px, 0.55vh, 6px) clamp(8px, 2.2vw, 12px);
+      min-width: clamp(90px, 24vw, 114px);
+      text-align: center;
+      box-shadow:
+        0 0 12px rgba(245, 158, 11, 0.25),
+        inset 0 1px 0 rgba(254, 240, 138, 0.45);
+    }
+
+    .chance-box-lbl {
+      font-size: clamp(7.5px, 2vw, 9px);
+      font-weight: 900;
+      color: #fde047;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      white-space: nowrap;
+    }
+
+    .chance-box-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 1px;
+      line-height: 1;
+    }
+
+    .chance-star-icon {
+      width: clamp(14px, 3.6vw, 18px);
+      height: clamp(14px, 3.6vw, 18px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.85));
+    }
+
+    .chance-box-num {
+      font-size: clamp(17px, 4.7vw, 23px);
+      font-weight: 900;
+      background: linear-gradient(180deg, #fef9c3 0%, #fde047 55%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+      line-height: 1.05;
+    }
+
+    .valid-status-pill {
+      font-size: clamp(7.2px, 1.9vw, 8.4px);
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid #f87171;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .valid-status-pill.verified {
+      border-color: #4ade80;
+      background: rgba(21, 128, 61, 0.42);
+      color: #4ade80;
+    }
+
+    .chart-span-card {
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 62%, #05132d 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 17px;
+      padding: clamp(6px, 0.9vh, 10px) clamp(7px, 2vw, 11px);
+      color: #ffffff;
+      box-shadow: 0 5px 16px rgba(11, 59, 140, 0.3), inset 0 1.5px 0 rgba(254, 240, 138, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 0.75vh, 8px);
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .chart-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(9.5px, 2.55vw, 11px);
+      font-weight: 800;
+      flex-shrink: 0;
+      gap: 5px;
+    }
+
+    .pair-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(180deg, #093578 0%, #051b42 100%);
+      border: 1.4px solid #38bdf8;
+      border-radius: 999px;
+      padding: 3px 9px;
+      color: #fde047;
+      font-weight: 900;
+      font-style: italic;
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+      animation: livePulse 1.2s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .ticker-val {
+      background: linear-gradient(180deg, #06392a 0%, #041d17 100%);
+      border: 1.4px solid #4ade80;
+      border-radius: 999px;
+      padding: 3px 9px;
+      color: #4ade80;
+      font-weight: 900;
+      font-size: clamp(9.2px, 2.45vw, 10.6px);
+      white-space: nowrap;
+    }
+
+    .chart-stage {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: clamp(98px, 18.5vh, 148px);
+      max-height: 220px;
+      background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.14) 0%, #051126 84%);
+      border: 1.5px solid rgba(251, 191, 36, 0.5);
+      border-radius: 13px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #spanChartCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .center-patti-bar {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: clamp(66px, 9.6vh, 78px);
+      background: linear-gradient(180deg, rgba(11, 59, 140, 0.92) 0%, rgba(5, 19, 45, 0.97) 100%);
+      border-top: 2px solid #f59e0b;
+      border-bottom: 2px solid #f59e0b;
+      box-shadow: 0 0 24px rgba(5, 19, 45, 0.85), inset 0 0 16px rgba(254, 240, 138, 0.22);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      touch-action: pan-y;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .center-patti-bar:active {
+      cursor: grabbing;
+    }
+
+    .center-patti-bar::before,
+    .center-patti-bar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 30px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .center-patti-bar::before {
+      left: 0;
+      background: linear-gradient(90deg, #051126 0%, rgba(5, 17, 38, 0) 100%);
+    }
+
+    .center-patti-bar::after {
+      right: 0;
+      background: linear-gradient(270deg, #051126 0%, rgba(5, 17, 38, 0) 100%);
+    }
+
+    .center-win-box {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 82px;
+      height: calc(100% - 6px);
+      max-height: 70px;
+      border: 2.2px solid #fde047;
+      border-radius: 11px;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.72), inset 0 0 10px rgba(74, 222, 128, 0.24);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .win-arrow-top {
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 8px solid #fde047;
+      filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.9));
+    }
+
+    .win-arrow-bottom {
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-bottom: 8px solid #fde047;
+      filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.9));
+    }
+
+    .patti-track {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      will-change: transform;
+    }
+
+    .span-card-item {
+      width: 74px;
+      height: clamp(48px, 6.8vh, 56px);
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #0e4696 0%, #05183a 100%);
+      border: 1.6px solid rgba(56, 189, 248, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(5, 17, 38, 0.55);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .span-card-item.tier-high {
+      border-color: #4ade80;
+      background: linear-gradient(145deg, #0c4d3e 0%, #062522 100%);
+    }
+
+    .span-card-item.selected-center {
+      border-color: #fde047;
+      background: linear-gradient(145deg, #2b1d05 0%, #140d02 100%);
+      transform: scale(1.06);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.9);
+    }
+
+    .span-val-text {
+      font-size: clamp(13px, 3.5vw, 15.5px);
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.08;
+    }
+
+    .span-card-item.tier-high .span-val-text {
+      color: #4ade80;
+    }
+
+    .span-card-item.selected-center .span-val-text {
+      color: #fde047;
+    }
+
+    .span-sub-text {
+      font-size: 8px;
+      font-weight: 800;
+      color: #bae6fd;
+      margin-top: 2px;
+      letter-spacing: 0.3px;
+    }
+
+    .span-card-item.selected-center .span-sub-text {
+      color: #fef08a;
+    }
+
+    .start-span-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .span-chevron-side {
+      font-size: clamp(15px, 4vw, 20px);
+      font-weight: 900;
+      letter-spacing: -3px;
+      background: linear-gradient(180deg, #7dd3fc 0%, #2563eb 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 4px rgba(11, 59, 140, 0.4));
+      user-select: none;
+      flex-shrink: 0;
+      padding-right: 2px;
+    }
+
+    .btn-start-span {
+      flex: 1 1 auto;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 48%, #b45309 100%);
+      color: #120c04;
+      border: 2.2px solid #fef9c3;
+      clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+      border-radius: 8px;
+      padding: clamp(8px, 1.15vh, 12px) 14px;
+      font-size: clamp(12.5px, 3.4vw, 15.5px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 5px 18px rgba(180, 83, 9, 0.45);
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-start-span:disabled {
+      opacity: 0.58;
+      cursor: not-allowed;
+    }
+
+    .btn-start-span:active {
+      transform: scale(0.985);
+    }
+
+    .req-card {
+      background: linear-gradient(180deg, #0b4a9f 0%, #072658 62%, #04132e 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 17px;
+      padding: clamp(6px, 0.85vh, 9px) clamp(6px, 1.8vw, 9px);
+      color: #ffffff;
+      box-shadow: 0 5px 16px rgba(11, 59, 140, 0.28), inset 0 1px 0 rgba(254, 240, 138, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(3px, 0.45vh, 5px);
+      flex-shrink: 0;
+    }
+
+    .req-banner-header {
+      background: linear-gradient(90deg, #072963 0%, #0e4da4 50%, #072963 100%);
+      border: 1.8px solid #f59e0b;
+      clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 50%);
+      border-radius: 7px;
+      padding: clamp(4px, 0.55vh, 6px) 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.45);
+    }
+
+    .req-title {
+      font-size: clamp(11px, 3vw, 13px);
+      font-weight: 900;
+      font-style: italic;
+      color: #fde047;
+      letter-spacing: 0.25px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+    }
+
+    .req-col-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: linear-gradient(90deg, #08347a 0%, #051c45 100%);
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: clamp(2.5px, 0.4vh, 4px) 8px 2.5px 6px;
+    }
+
+    .req-col-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(8.5px, 2.3vw, 9.8px);
+      font-weight: 800;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .req-col-divider {
+      width: 1.5px;
+      height: 12px;
+      background: rgba(147, 197, 253, 0.45);
+    }
+
+    .req-col-reward-pill {
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+      border: 1.5px solid #fef9c3;
+      color: #120c04;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: clamp(8.2px, 2.2vw, 9.5px);
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .req-rows-list {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(2.5px, 0.42vh, 4.5px);
+    }
+
+    .req-row-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: linear-gradient(90deg, #0a3c8c 0%, #05193d 100%);
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: clamp(2.5px, 0.38vh, 4.5px) 5px 2.5px 5px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .req-row-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .req-user-badge {
+      width: clamp(20px, 5vw, 23px);
+      height: clamp(20px, 5vw, 23px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #7dd3fc 0%, #2563eb 65%, #1e3a8a 100%);
+      border: 1.3px solid #bae6fd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .req-row-divider {
+      width: 1.5px;
+      height: 14px;
+      background: rgba(147, 197, 253, 0.4);
+      flex-shrink: 0;
+    }
+
+    .req-row-text {
+      font-size: clamp(8.2px, 2.25vw, 9.5px);
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.08;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chance-pill {
+      background: linear-gradient(180deg, #352105 0%, #160d02 100%);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      padding: clamp(2px, 0.32vh, 3.5px) clamp(7px, 2vw, 10px);
+      border-radius: 999px;
+      font-size: clamp(8px, 2.15vw, 9.2px);
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-width: clamp(104px, 30vw, 134px);
+      text-align: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35);
+    }
+
+    .security-note-box {
+      background: linear-gradient(90deg, #07265c 0%, #04132e 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 12px;
+      padding: clamp(4px, 0.6vh, 6.5px) 8px;
+      font-size: clamp(7.8px, 2.05vw, 8.8px);
+      color: #e2e8f0;
+      line-height: 1.28;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .security-info-icon {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 1.2px solid #e0f2fe;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .security-note-box strong {
+      color: #fde047;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      background: rgba(7, 19, 44, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      max-height: 85dvh;
+      background: linear-gradient(180deg, #0b3b8c 0%, #071b46 55%, #06122c 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 15px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 14px 36px rgba(7, 19, 44, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+      padding-bottom: 8px;
+    }
+
+    .modal-head-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #fbbf24;
+    }
+
+    .modal-close {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      border-radius: 9px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .modal-body-scroll {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .win-center-wrap {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 6px 0;
+    }
+
+    .win-amt {
+      font-size: 30px;
+      font-weight: 900;
+      color: #4ade80;
+      text-shadow: 0 0 12px rgba(74, 222, 128, 0.35);
+    }
+
+    .btn-primary-gold {
+      background: linear-gradient(90deg, #15803d 0%, #4ade80 100%);
+      color: #05132d;
+      border: 1.5px solid #fef08a;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .bottom-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: linear-gradient(180deg, #0c2348 0%, #071329 52%, #132a4e 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 20px;
+      padding: clamp(4px, 0.7vh, 7px) 4px;
+      flex-shrink: 0;
+      box-shadow:
+        0 6px 20px rgba(7, 19, 44, 0.45),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.65);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-decoration: none;
+      color: #e2e8f0;
+      font-size: clamp(8px, 2.15vw, 10px);
+      font-weight: 700;
+      transition: 0.2s;
+      white-space: nowrap;
+      padding: 3px clamp(5px, 1.8vw, 8px);
+      border-radius: 13px;
+    }
+
+    .nav-item.active {
+      color: #facc15;
+      background: radial-gradient(circle at 50% 35%, rgba(245, 158, 11, 0.35), rgba(24, 15, 4, 0.92));
+      border: 1.3px solid #f59e0b;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.5);
+    }
+
+    .nav-item:hover {
+      color: #fde047;
+    }
+
+    .nav-item svg {
+      width: clamp(15px, 2.2vh, 19px);
+      height: clamp(15px, 2.2vh, 19px);
+      fill: currentColor;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      z-index: 999;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      max-width: 92%;
+      text-align: center;
+      transition: transform 0.3s ease;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+    }
+    .toast-banner.show { transform: translateX(-50%) translateY(0); }
+    .toast-success { background: #132e24; border: 1.5px solid #22c55e; color: #bbf7d0; }
+    .toast-error { background: #3b1219; border: 1.5px solid #ef4444; color: #fecaca; }
+
+    @media (max-height: 700px) {
+      .chart-stage { min-height: 82px; }
+      .center-patti-bar { height: 58px; }
+      .span-card-item { height: 44px; }
+      .req-row-card { padding: 2px 5px; }
+    }
+    @media (max-width: 360px) {
+      .chance-box { min-width: 82px; padding: 3px 6px; }
+      .chance-pill { min-width: 92px; padding: 2px 6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toastBox" class="toast-banner"></div>
+
+  <div id="winModal" class="modal-backdrop" onclick="if(event.target.id==='winModal') closeWinModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <span class="modal-head-title">🎉 Win Span Won</span>
+        <button type="button" class="modal-close" onclick="closeWinModal()">✕</button>
+      </div>
+      <div class="win-center-wrap">
+        <div class="win-amt" id="winAmountText">+$0.00 USDT</div>
+        <div style="font-size:11px; color:#dbeafe;">Reward credited directly to your live wallet balance.</div>
+        <button type="button" class="btn-primary-gold" onclick="closeWinModal()">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="notifModal" class="modal-backdrop" onclick="if(event.target.id==='notifModal') closeNotifModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <span class="modal-head-title">Notifications</span>
+        <button type="button" class="modal-close" onclick="closeNotifModal()">✕ Close</button>
+      </div>
+      <div id="notifModalList" class="modal-body-scroll">
+        <div style="padding:20px; text-align:center; font-size:12px; color:#dbeafe;">No Notification yet</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="globalHistoryModal" class="global-modal-backdrop" onclick="if(event.target.id==='globalHistoryModal') closeGlobalHistoryModal()">
+    <div class="global-modal-card" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <span class="modal-head-title">🌐 NEXUS TRADE — Our Journey</span>
+        <button type="button" class="modal-close" onclick="closeGlobalHistoryModal()">✕ Close</button>
+      </div>
+
+      <div class="global-banner-box">
+        <div class="global-banner-top">
+          <span class="global-banner-heading">OUR JOURNEY — A Journey That Started With One Thought</span>
+          <span class="global-verified-pill">Our Story</span>
+        </div>
+        <div class="global-banner-sub">Nexus Trade was not made in one day. It was made from one question.</div>
+        <div class="global-banner-sub">Every day, millions of people in the world want to do trading, but they don't understand where to start, whom to trust, and how to keep their money safe. We saw this problem and decided to solve it.</div>
+        <div class="global-banner-sub">Our aim was never to make just a platform. Our aim was to make a place where a new person can also understand easily, and an old trader can also do his work in a better way.</div>
+      </div>
+
+      <div class="global-section-label">In This Journey, We Kept 3 Things On Top</div>
+      <div class="global-timeline">
+        <div class="global-milestone-item">
+          <div class="global-ms-head"><span>1. Simplicity — Easy To Understand</span><span class="global-ms-year">Top #1</span></div>
+          <div class="global-ms-desc">Trading should not be a game of difficult words. That is why we kept everything so easy that a person who comes for the first time should not get confused.</div>
+        </div>
+        <div class="global-milestone-item">
+          <div class="global-ms-head"><span>2. Transparency — Clear Talk</span><span class="global-ms-year">Top #2</span></div>
+          <div class="global-ms-desc">What is there, is clear. Nothing is hidden. The user should know what is happening with him, where his money is, and what is his profit and loss.</div>
+        </div>
+        <div class="global-milestone-item">
+          <div class="global-ms-head"><span>3. Consistency — Becoming Better Every Day</span><span class="global-ms-year">Top #3</span></div>
+          <div class="global-ms-desc">We never claim that we are perfect. We claim that we try to become a little better every day. Sometimes in design, sometimes in security, sometimes in support.</div>
+        </div>
+      </div>
+
+      <div class="journey-closing-card">
+        <div class="journey-closing-text">Today Nexus Trade is running on the same thought. We are neither in a hurry, nor in show-off. We have come for a long race, where the win belongs to the one who never breaks the trust of his users.</div>
+        <div class="journey-closing-highlight">This is not just a platform, this is a responsibility. And this journey has just started.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-scene">
+    <svg viewBox="0 0 440 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyBlueBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f8fbff"/>
+          <stop offset="45%" stop-color="#dbeafe"/>
+          <stop offset="100%" stop-color="#eff6ff"/>
+        </linearGradient>
+        <linearGradient id="royalSweepA" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#2563eb"/>
+          <stop offset="55%" stop-color="#0b4a9f"/>
+          <stop offset="100%" stop-color="#062354"/>
+        </linearGradient>
+        <linearGradient id="royalSweepB" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85"/>
+          <stop offset="55%" stop-color="#1d4ed8" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#071b46"/>
+        </linearGradient>
+        <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="50%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+        <pattern id="dotGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.4" fill="#64748b" fill-opacity="0.28"/>
+        </pattern>
+      </defs>
+
+      <rect width="440" height="900" fill="url(#skyBlueBg)"/>
+      <rect x="115" y="0" width="160" height="110" fill="url(#dotGrid)"/>
+      <path d="M 275 0 L 440 0 L 440 245 Q 345 170, 225 145 Z" fill="url(#royalSweepA)"/>
+      <path d="M 330 0 L 440 0 L 440 165 Q 375 110, 285 0 Z" fill="url(#royalSweepB)"/>
+      <path d="M 268 0 L 284 0 L 208 158 L 194 152 Z" fill="url(#goldRibbon)"/>
+      <path d="M 315 0 L 327 0 L 235 162 L 224 156 Z" fill="url(#goldRibbon)" opacity="0.75"/>
+      <path d="M 0 650 Q 170 595, 440 705 L 440 900 L 0 900 Z" fill="url(#royalSweepA)" opacity="0.22"/>
+      <path d="M 0 795 Q 210 735, 440 830 L 440 900 L 0 900 Z" fill="url(#royalSweepB)" opacity="0.78"/>
+      <path d="M 0 790 Q 210 730, 440 825" fill="none" stroke="url(#goldRibbon)" stroke-width="5"/>
+    </svg>
+  </div>
+
+  <div class="app-viewport">
+
+    <header class="top-bar">
+      <div class="brand-mini">
+        <svg viewBox="0 0 42 36" fill="none">
+          <path d="M3 30L13 8L22 22L32 5" stroke="#d97706" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24 5H34V15" stroke="#facc15" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-mini-text">
+          <span>NEXUS</span>
+          <span>TRADE</span>
+        </div>
+      </div>
+
+      <div class="top-icons">
+        <button type="button" class="admin-panel-btn hidden" id="adminPanelBtn" onclick="window.location.href='admin.html'" title="Admin Panel">
+          🛡️ Admin Panel
+        </button>
+        <button type="button" class="icon-btn" onclick="openNotifModal()" title="Notifications" aria-label="Notifications">
+          <span id="notifBadge" class="notification-badge hidden">0</span>
+          <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        </button>
+        <button type="button" class="icon-btn globe-btn" onclick="openGlobalHistoryModal()" title="Our Journey" aria-label="Our Journey">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="4.2" ry="9" />
+            <line x1="3.5" y1="9" x2="20.5" y2="9" />
+            <line x1="3.5" y1="15" x2="20.5" y2="15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="span-scroll-area">
+
+      <div class="wallet-card">
+        <div class="wallet-left">
+          <div class="coin-logo" aria-label="USDT Monogram">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="spanUsdtSphere" cx="32%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#50d2a8"/>
+                  <stop offset="55%" stop-color="#26a17b"/>
+                  <stop offset="100%" stop-color="#11664c"/>
+                </radialGradient>
+                <linearGradient id="spanUsdtGoldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="50%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+              </defs>
+              <circle cx="32" cy="32" r="29" fill="url(#spanUsdtSphere)" stroke="url(#spanUsdtGoldRim)" stroke-width="3.2"/>
+              <circle cx="32" cy="32" r="24.5" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+              <path d="M18 19.5H46V25.5H35.5V29.8C42.9 30.2 48 31.8 48 33.9C48 36 42.9 37.6 35.5 38V48.5H28.5V38C21.1 37.6 16 36 16 33.9C16 31.8 21.1 30.2 28.5 29.8V25.5H18V19.5Z" fill="#ffffff"/>
+              <ellipse cx="32" cy="33.7" rx="11.2" ry="3.2" fill="url(#spanUsdtSphere)"/>
+            </svg>
+          </div>
+          <div class="wallet-info">
+            <div class="wc-label">BALANCE</div>
+            <div class="wc-value" id="walletBalanceText">$0.00 USDT</div>
+          </div>
+        </div>
+
+        <div class="wallet-divider"></div>
+
+        <div class="wc-right-badges">
+          <div class="chance-box">
+            <div class="chance-box-lbl">SPAN CHANCES</div>
+            <div class="chance-box-row">
+              <svg class="chance-star-icon" viewBox="0 0 24 24" fill="#facc15" stroke="#fef08a" stroke-width="1">
+                <path d="M12 2.2l2.95 6.08 6.7.95-4.86 4.7 1.16 6.67L12 17.4l-5.95 3.2 1.16-6.67-4.86-4.7 6.7-.95L12 2.2z"/>
+              </svg>
+              <span class="chance-box-num" id="spanChancesText">0</span>
+            </div>
+          </div>
+          <div class="valid-status-pill" id="accountValidPill">✓ Min $20 Unverified</div>
+        </div>
+      </div>
+
+      <section class="chart-span-card">
+        <div class="chart-header-row">
+          <span class="pair-badge">📈 <span class="live-dot"></span> BTC/USDT • WIN SPAN</span>
+          <span class="ticker-val" id="spanLiveTicker">$97,703.81 (+1.77%)</span>
+        </div>
+
+        <div class="chart-stage">
+          <canvas id="spanChartCanvas"></canvas>
+
+          <div class="center-patti-bar" id="centerPattiBar">
+            <div class="center-win-box">
+              <div class="win-arrow-top"></div>
+              <div class="win-arrow-bottom"></div>
+            </div>
+            <div class="patti-track" id="pattiTrack"></div>
+          </div>
+        </div>
+
+        <div class="start-span-wrap">
+          <span class="span-chevron-side">«</span>
+          <button type="button" class="btn-start-span" id="startSpanBtn" onclick="runTradeSpan()">
+            ▶ START SPAN
+          </button>
+          <span class="span-chevron-side">»</span>
+        </div>
+      </section>
+
+      <section class="req-card">
+        <div class="req-banner-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#facc15" stroke="#fef08a" stroke-width="1">
+            <path d="M12 2.2l2.95 6.08 6.7.95-4.86 4.7 1.16 6.67L12 17.4l-5.95 3.2 1.16-6.67-4.86-4.7 6.7-.95L12 2.2z"/>
+          </svg>
+          <span class="req-title">Span Chance Requirements</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#facc15" stroke="#fef08a" stroke-width="1">
+            <path d="M12 2.2l2.95 6.08 6.7.95-4.86 4.7 1.16 6.67L12 17.4l-5.95 3.2 1.16-6.67-4.86-4.7 6.7-.95L12 2.2z"/>
+          </svg>
+        </div>
+
+        <div class="req-col-head-row">
+          <div class="req-col-left">
+            <svg width="18" height="14" viewBox="0 0 24 18" fill="#60a5fa">
+              <circle cx="8" cy="5.5" r="3"/>
+              <path d="M2 15.5c0-2.8 2.7-4.5 6-4.5s6 1.7 6 4.5v1H2v-1z"/>
+              <circle cx="16.5" cy="6.5" r="2.5"/>
+              <path d="M13.5 15.5c0-2.1 1.7-3.4 3.8-3.4 2.1 0 3.7 1.3 3.7 3.4v1h-7.5v-1z"/>
+            </svg>
+            <span>Referral Member Requirement</span>
+          </div>
+          <div class="req-col-divider"></div>
+          <div class="req-col-reward-pill">🏆 Upline Span Reward</div>
+        </div>
+
+        <div class="req-rows-list">
+          <div class="req-row-card">
+            <div class="req-row-left">
+              <span class="req-user-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff">
+                  <circle cx="12" cy="7.5" r="4"/>
+                  <path d="M4.5 20c0-3.8 3.3-6 7.5-6s7.5 2.2 7.5 6v1h-15v-1z"/>
+                </svg>
+              </span>
+              <span class="req-row-divider"></span>
+              <span class="req-row-text">Refer 1 Member (Min $20 Deposit)</span>
+            </div>
+            <span class="chance-pill">★ 1 Trade Span Chance</span>
+          </div>
+
+          <div class="req-row-card">
+            <div class="req-row-left">
+              <span class="req-user-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff">
+                  <circle cx="12" cy="7.5" r="4"/>
+                  <path d="M4.5 20c0-3.8 3.3-6 7.5-6s7.5 2.2 7.5 6v1h-15v-1z"/>
+                </svg>
+              </span>
+              <span class="req-row-divider"></span>
+              <span class="req-row-text">Refer 1 Member (Min $50 Deposit)</span>
+            </div>
+            <span class="chance-pill">★ 2 Trade Span Chances</span>
+          </div>
+
+          <div class="req-row-card">
+            <div class="req-row-left">
+              <span class="req-user-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff">
+                  <circle cx="12" cy="7.5" r="4"/>
+                  <path d="M4.5 20c0-3.8 3.3-6 7.5-6s7.5 2.2 7.5 6v1h-15v-1z"/>
+                </svg>
+              </span>
+              <span class="req-row-divider"></span>
+              <span class="req-row-text">Refer 1 Member (Min $100 Deposit)</span>
+            </div>
+            <span class="chance-pill">★ 4 Trade Span Chances</span>
+          </div>
+
+          <div class="req-row-card">
+            <div class="req-row-left">
+              <span class="req-user-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff">
+                  <circle cx="12" cy="7.5" r="4"/>
+                  <path d="M4.5 20c0-3.8 3.3-6 7.5-6s7.5 2.2 7.5 6v1h-15v-1z"/>
+                </svg>
+              </span>
+              <span class="req-row-divider"></span>
+              <span class="req-row-text">Refer 1 Member (Min $150 Deposit)</span>
+            </div>
+            <span class="chance-pill">★ 6 Trade Span Chances</span>
+          </div>
+
+          <div class="req-row-card">
+            <div class="req-row-left">
+              <span class="req-user-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff">
+                  <circle cx="12" cy="7.5" r="4"/>
+                  <path d="M4.5 20c0-3.8 3.3-6 7.5-6s7.5 2.2 7.5 6v1h-15v-1z"/>
+                </svg>
+              </span>
+              <span class="req-row-divider"></span>
+              <span class="req-row-text">Refer 1 Member (Min $200 Deposit)</span>
+            </div>
+            <span class="chance-pill">★ 8 Trade Span Chances</span>
+          </div>
+        </div>
+
+        <div class="security-note-box">
+          <span class="security-info-icon">i</span>
+          <span>
+            <strong>Account Validation Rule:</strong> Upline must complete a minimum <strong>$20</strong> deposit to validate their account. A referral who only registers without depositing at least <strong>$20</strong> grants <strong>0</strong> span chances.
+          </span>
+        </div>
+      </section>
+
+    </main>
+
+    <nav class="bottom-nav">
+      <a href="dashboard.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="promotions.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        <span>Promotions</span>
+      </a>
+      <a href="trade.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+        <span>Trade</span>
+      </a>
+      <a href="span.html" class="nav-item active">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8.009 8.009 0 0 1-8 8zm1-13h-2v5.41l3.29 3.3 1.42-1.42L13 11.59z"/></svg>
+        <span>Win Span</span>
+      </a>
+      <a href="asset.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.89-2-2V5c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 .89 2 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        <span>Asset</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://mzqduhqtdlvymeiouhxi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_NtapCzhK706QFomb1adwjQ_luVqjlfu";
+    const SEEN_NOTIF_KEY = "nexus_seen_announcement_ids";
+    const SPAN_CACHE_PREFIX = "nexus_span_cache_v1_";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const SPAN_ITEMS = [
+      2.5, 60, 1.2, 140, 10, 75, 2.3, 90, 25, 120,
+      3.1, 100, 1.5, 150, 3.4, 115, 3, 175, 4.0, 135,
+      35, 200, 1.3, 12, 2.1, 20, 3.0, 5, 3.5, 1.0,
+      4.2, 2.4, 1.4, 3.2, 2.0, 3.3, 4.1, 2.2
+    ];
+    const ITEM_W = 74;
+    const ITEM_GAP = 8;
+    const ITEM_STEP = ITEM_W + ITEM_GAP;
+
+    let currentUserId = null;
+    let availableChances = 0;
+    let isSpinning = false;
+    let isLoadingSpan = false;
+    let currentAnnouncements = [];
+    let dbReadAnnouncementIds = new Set();
+    let spanChannel = null;
+    let currentTranslateX = 0;
+    let isDraggingPatti = false;
+    let dragStartX = 0;
+    let dragStartTranslateX = 0;
+    let pattiDragBound = false;
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.className = `toast-banner show ${type === 'success' ? 'toast-success' : 'toast-error'}`;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { box.classList.remove('show'); }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function withTimeout(promise, ms = 2500, fallbackValue = null) {
+      return Promise.race([
+        Promise.resolve().then(() => promise),
+        new Promise((resolve) => setTimeout(() => resolve(fallbackValue), ms))
+      ]);
+    }
+
+    function getSpanCacheKey(uid) {
+      return uid ? `${SPAN_CACHE_PREFIX}${uid}` : `${SPAN_CACHE_PREFIX}default`;
+    }
+
+    function readSpanCache(uid) {
+      try {
+        const raw = localStorage.getItem(getSpanCacheKey(uid));
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function writeSpanCache(uid, payload) {
+      try {
+        localStorage.setItem(getSpanCacheKey(uid), JSON.stringify({ ...payload, savedAt: Date.now() }));
+      } catch (e) {}
+    }
+
+    function renderSpanSummaryUI(bal, chances, isValidUpline, isAdmin = false) {
+      const balEl = document.getElementById('walletBalanceText');
+      const chEl = document.getElementById('spanChancesText');
+      const pill = document.getElementById('accountValidPill');
+      const adminBtn = document.getElementById('adminPanelBtn');
+
+      if (balEl) balEl.textContent = `$${Number(bal || 0).toFixed(2)} USDT`;
+      if (chEl) chEl.textContent = String(Number(chances || 0));
+      if (pill) {
+        pill.textContent = isValidUpline ? '✓ Account Validated ($20+)' : '✓ Min $20 Unverified';
+        pill.classList.toggle('verified', Boolean(isValidUpline));
+      }
+      if (adminBtn) adminBtn.classList.toggle('hidden', !isAdmin);
+    }
+
+    function applySpanCacheIfAvailable(uid) {
+      const cached = readSpanCache(uid);
+      if (!cached) return;
+      availableChances = Number(cached.availableChances ?? 0);
+      renderSpanSummaryUI(
+        Number(cached.balance ?? 0),
+        availableChances,
+        Boolean(cached.isValidUpline),
+        Boolean(cached.isAdmin)
+      );
+    }
+
+    function openGlobalHistoryModal() {
+      document.getElementById('globalHistoryModal')?.classList.add('open');
+    }
+
+    function closeGlobalHistoryModal() {
+      document.getElementById('globalHistoryModal')?.classList.remove('open');
+    }
+
+    function fmtMoneyChip(v) {
+      return Number.isInteger(v) ? `$${v}` : `$${v.toFixed(1)}`;
+    }
+
+    function setTrackTranslate(x, smoothMs = 0) {
+      const track = document.getElementById('pattiTrack');
+      if (!track) return;
+      currentTranslateX = x;
+      if (smoothMs > 0) {
+        track.style.transition = `transform ${smoothMs}ms cubic-bezier(0.12, 0.88, 0.22, 1)`;
+      } else {
+        track.style.transition = 'none';
+      }
+      track.style.transform = `translateX(${currentTranslateX}px)`;
+    }
+
+    function enablePattiManualScroll() {
+      if (pattiDragBound) return;
+      pattiDragBound = true;
+
+      const pattiBar = document.getElementById('centerPattiBar');
+      const track = document.getElementById('pattiTrack');
+      if (!pattiBar || !track) return;
+
+      function clampX(val) {
+        const totalWidth = SPAN_ITEMS.length * 14 * ITEM_STEP;
+        const barWidth = pattiBar.clientWidth || 380;
+        const minX = Math.min(0, barWidth - totalWidth - 40);
+        const maxX = Math.max(0, barWidth / 2 - ITEM_W / 2);
+        return Math.max(minX, Math.min(maxX, val));
+      }
+
+      pattiBar.addEventListener('pointerdown', (e) => {
+        if (isSpinning) return;
+        isDraggingPatti = true;
+        dragStartX = e.clientX;
+        dragStartTranslateX = currentTranslateX;
+        try { pattiBar.setPointerCapture?.(e.pointerId); } catch (_) {}
+        track.style.transition = 'none';
+      });
+
+      pattiBar.addEventListener('pointermove', (e) => {
+        if (!isDraggingPatti || isSpinning) return;
+        const deltaX = e.clientX - dragStartX;
+        setTrackTranslate(clampX(dragStartTranslateX + deltaX), 0);
+      });
+
+      const endDrag = (e) => {
+        if (!isDraggingPatti) return;
+        isDraggingPatti = false;
+        try { pattiBar.releasePointerCapture?.(e.pointerId); } catch (_) {}
+      };
+
+      pattiBar.addEventListener('pointerup', endDrag);
+      pattiBar.addEventListener('pointercancel', endDrag);
+    }
+
+    function buildCenterPatti() {
+      const track = document.getElementById('pattiTrack');
+      if (!track) return;
+      track.innerHTML = '';
+
+      const loops = 14;
+      let globalIdx = 0;
+      const frag = document.createDocumentFragment();
+      for (let l = 0; l < loops; l++) {
+        for (let i = 0; i < SPAN_ITEMS.length; i++) {
+          const val = SPAN_ITEMS[i];
+          const el = document.createElement('div');
+          el.className = `span-card-item${val >= 15 ? ' tier-high' : ''}`;
+          el.dataset.idx = String(globalIdx);
+          el.innerHTML = `
+            <span class="span-val-text">${fmtMoneyChip(val)}</span>
+            <span class="span-sub-text">USDT</span>
+          `;
+          frag.appendChild(el);
+          globalIdx++;
+        }
+      }
+      track.appendChild(frag);
+
+      const pattiBar = document.getElementById('centerPattiBar');
+      const midX = (pattiBar?.clientWidth || 380) / 2;
+      const startIndex = SPAN_ITEMS.length * 11 + 2;
+      const startTranslate = midX - (startIndex * ITEM_STEP + ITEM_W / 2);
+      setTrackTranslate(startTranslate, 0);
+      enablePattiManualScroll();
+    }
+
+    function startLiveCandleChart() {
+      const canvas = document.getElementById('spanChartCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      let price = 97703.81;
+      const bars = [];
+      for (let i = 0; i < 32; i++) {
+        const o = price + (Math.random() - 0.48) * 160;
+        const c = o + (Math.random() - 0.46) * 190;
+        const h = Math.max(o, c) + Math.random() * 80;
+        const l = Math.min(o, c) - Math.random() * 80;
+        bars.push({ o, c, h, l });
+        price = c;
+      }
+
+      function resize() {
+        const r = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(260, Math.floor(r.width));
+        canvas.height = Math.max(110, Math.floor(r.height));
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function render() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.08)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 40) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y < h; y += 30) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        let lo = Infinity, hi = -Infinity;
+        bars.forEach(b => {
+          if (b.l < lo) lo = b.l;
+          if (b.h > hi) hi = b.h;
+        });
+        const span = Math.max(10, hi - lo);
+        const pad = 12;
+        const plotH = h - pad * 2;
+        const stepX = w / bars.length;
+        const mapY = (p) => pad + ((hi - p) / span) * plotH;
+
+        bars.forEach((b, idx) => {
+          const cx = idx * stepX + stepX / 2;
+          const bull = b.c >= b.o;
+          const col = bull ? 'rgba(74, 222, 128, 0.62)' : 'rgba(248, 113, 113, 0.62)';
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, mapY(b.h));
+          ctx.lineTo(cx, mapY(b.l));
+          ctx.stroke();
+
+          const top = mapY(Math.max(b.o, b.c));
+          const bot = mapY(Math.min(b.o, b.c));
+          ctx.fillStyle = col;
+          ctx.fillRect(cx - (stepX * 0.26), top, Math.max(4, stepX * 0.52), Math.max(3, bot - top));
+        });
+      }
+
+      render();
+      setInterval(() => {
+        const prev = bars[bars.length - 1];
+        const o = prev.c;
+        const c = o + (Math.random() - 0.48) * 150;
+        const h = Math.max(o, c) + Math.random() * 70;
+        const l = Math.min(o, c) - Math.random() * 70;
+        bars.shift();
+        bars.push({ o, c, h, l });
+        render();
+
+        const ticker = document.getElementById('spanLiveTicker');
+        if (ticker) {
+          const diffPct = (((c - 96000) / 96000) * 100).toFixed(2);
+          const sign = Number(diffPct) >= 0 ? '+' : '';
+          ticker.textContent = `$${c.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${sign}${diffPct}%)`;
+          ticker.style.color = Number(diffPct) >= 0 ? '#4ade80' : '#f87171';
+        }
+      }, 1150);
+    }
+
+    function openWinModal(amount) {
+      document.getElementById('winAmountText').textContent = `+$${Number(amount).toFixed(2)} USDT`;
+      document.getElementById('winModal').classList.add('open');
+    }
+
+    function closeWinModal() {
+      document.getElementById('winModal').classList.remove('open');
+    }
+
+    async function runTradeSpan() {
+      if (isSpinning) return;
+      if (availableChances <= 0) {
+        showToast("No span chances available. Validate $20+ & refer $20+ depositors.", "error");
+        return;
+      }
+
+      isSpinning = true;
+      isDraggingPatti = false;
+      const btn = document.getElementById('startSpanBtn');
+      btn.disabled = true;
+      btn.textContent = "SPANNING...";
+
+      document.querySelectorAll('.span-card-item.selected-center').forEach(c => {
+        c.classList.remove('selected-center');
+      });
+
+      try {
+        const { data, error } = await supabaseClient.rpc('play_trade_span');
+        if (error) throw new Error(error.message);
+
+        const wonVal = Number(data?.won_amount ?? 2.5);
+        const matchIdx = SPAN_ITEMS.findIndex(v => Math.abs(v - wonVal) < 0.001);
+        const itemOffset = matchIdx >= 0 ? matchIdx : 0;
+
+        const track = document.getElementById('pattiTrack');
+        const pattiBar = document.getElementById('centerPattiBar');
+        const midX = (pattiBar?.clientWidth || 380) / 2;
+
+        const startIdx = SPAN_ITEMS.length * 11 + 4;
+        const stopIdx = SPAN_ITEMS.length * 2 + itemOffset;
+
+        const fromX = midX - (startIdx * ITEM_STEP + ITEM_W / 2);
+        const toX = midX - (stopIdx * ITEM_STEP + ITEM_W / 2);
+
+        setTrackTranslate(fromX, 0);
+        void track.offsetWidth;
+        setTrackTranslate(toX, 4100);
+
+        setTimeout(async () => {
+          const centerChip = track.querySelector(`.span-card-item[data-idx="${stopIdx}"]`);
+          if (centerChip) centerChip.classList.add('selected-center');
+
+          await loadTradeSpanPage(true);
+          openWinModal(wonVal);
+
+          isSpinning = false;
+          btn.disabled = false;
+          btn.textContent = "▶ START SPAN";
+        }, 4200);
+      } catch (err) {
+        isSpinning = false;
+        btn.disabled = false;
+        btn.textContent = "▶ START SPAN";
+        showToast(err?.message || "Span failed", "error");
+      }
+    }
+
+    function getSeenStorageKey(uid = currentUserId) {
+      return `${SEEN_NOTIF_KEY}_${uid || 'guest'}`;
+    }
+
+    function readSeenIds(uid = currentUserId) {
+      try {
+        const raw = localStorage.getItem(getSeenStorageKey(uid));
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.map(String) : [];
+      } catch (e) { return []; }
+    }
+
+    function writeSeenIds(ids, uid = currentUserId) {
+      try {
+        localStorage.setItem(
+          getSeenStorageKey(uid),
+          JSON.stringify(Array.from(new Set(ids.map(String))).slice(0, 200))
+        );
+      } catch (e) {}
+    }
+
+    async function loadReadAnnouncementIdsFromDb(uid = currentUserId) {
+      if (!uid) return dbReadAnnouncementIds;
+      try {
+        const res = await withTimeout(
+          supabaseClient
+            .from('announcement_reads')
+            .select('announcement_id')
+            .eq('user_id', uid),
+          1800,
+          { data: null, error: true }
+        );
+        if (res?.error || !Array.isArray(res?.data)) return dbReadAnnouncementIds;
+
+        const nextSet = new Set(res.data.map(r => String(r.announcement_id)));
+        dbReadAnnouncementIds = nextSet;
+        writeSeenIds([...readSeenIds(uid), ...nextSet], uid);
+        return nextSet;
+      } catch (e) {
+        return dbReadAnnouncementIds;
+      }
+    }
+
+    async function persistReadAnnouncementsToDb(ids, uid = currentUserId) {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const cleanIds = Array.from(
+        new Set(
+          (ids || [])
+            .map(v => String(v ?? '').trim())
+            .filter(s => uuidRegex.test(s))
+        )
+      );
+      if (!uid || cleanIds.length === 0) return;
+
+      cleanIds.forEach(id => dbReadAnnouncementIds.add(id));
+      writeSeenIds([...readSeenIds(uid), ...cleanIds], uid);
+
+      try {
+        const { error } = await supabaseClient.rpc('mark_announcements_read', {
+          p_announcement_ids: cleanIds
+        });
+        if (!error) return;
+      } catch (e) {}
+
+      try {
+        await supabaseClient
+          .from('announcement_reads')
+          .upsert(cleanIds.map(announcement_id => ({ user_id: uid, announcement_id })), {
+            onConflict: 'user_id,announcement_id',
+            ignoreDuplicates: true
+          });
+      } catch (e) {}
+    }
+
+    function updateNotifBadge() {
+      const badge = document.getElementById('notifBadge');
+      if (!badge) return;
+      const seen = new Set([
+        ...readSeenIds(currentUserId),
+        ...Array.from(dbReadAnnouncementIds)
+      ]);
+      const unread = currentAnnouncements.filter(
+        n => n && n.id != null && !seen.has(String(n.id))
+      ).length;
+      if (unread > 0) {
+        badge.textContent = unread > 99 ? '99+' : String(unread);
+        badge.classList.remove('hidden');
+      } else {
+        badge.textContent = '0';
+        badge.classList.add('hidden');
+      }
+    }
+
+    function openNotifModal() {
+      const list = document.getElementById('notifModalList');
+      if (list) {
+        if (!currentAnnouncements.length) {
+          list.innerHTML = `<div style="padding:20px; text-align:center; font-size:12px; color:#dbeafe;">No Notification yet</div>`;
+        } else {
+          list.innerHTML = currentAnnouncements.map(n => `
+            <div style="background:rgba(255,255,255,0.08); border:1.5px solid #f59e0b; border-radius:12px; padding:10px;">
+              ${n.image_url ? `<img src="${escapeHtml(n.image_url)}" alt="Banner" style="width:100%; border-radius:8px; margin-bottom:6px;" />` : ''}
+              <div style="font-size:12px; font-weight:900; color:#fde047;">${escapeHtml(n.title || 'Announcement')}</div>
+              <div style="font-size:11px; color:#f1f5f9; margin-top:4px; white-space:pre-wrap;">${escapeHtml(n.message || '')}</div>
+            </div>
+          `).join('');
+        }
+      }
+      document.getElementById('notifModal')?.classList.add('open');
+
+      const idsToMark = currentAnnouncements
+        .filter(n => n && n.id != null)
+        .map(n => String(n.id));
+
+      writeSeenIds([...readSeenIds(currentUserId), ...idsToMark], currentUserId);
+      idsToMark.forEach(id => dbReadAnnouncementIds.add(id));
+      updateNotifBadge();
+
+      if (currentUserId && idsToMark.length > 0) {
+        persistReadAnnouncementsToDb(idsToMark, currentUserId);
+      }
+    }
+
+    function closeNotifModal() {
+      document.getElementById('notifModal')?.classList.remove('open');
+    }
+
+    async function loadNotifications() {
+      const [notifRes] = await Promise.all([
+        withTimeout(
+          supabaseClient
+            .from('broadcast_notifications')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(20),
+          1800,
+          { data: [] }
+        ),
+        loadReadAnnouncementIdsFromDb(currentUserId)
+      ]);
+      currentAnnouncements = Array.isArray(notifRes?.data) ? notifRes.data : [];
+      updateNotifBadge();
+    }
+
+    function subscribeSpanRealtime(uid) {
+      if (spanChannel || !uid) return;
+      spanChannel = supabaseClient
+        .channel(`span_live_${uid}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${uid}` }, () => {
+          if (!isSpinning) loadTradeSpanPage(true);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'confirmed_deposits', filter: `user_id=eq.${uid}` }, () => {
+          if (!isSpinning) loadTradeSpanPage(true);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'broadcast_notifications' }, () => {
+          loadNotifications();
+        })
+        .subscribe();
+    }
+
+    async function loadTradeSpanPage(skipSyncRpc = false) {
+      if (isLoadingSpan) return;
+      isLoadingSpan = true;
+      const unlockTimer = setTimeout(() => { isLoadingSpan = false; }, 4500);
+
+      try {
+        const sessRes = await withTimeout(supabaseClient.auth.getSession(), 1800, { data: { session: null } });
+        const session = sessRes?.data?.session;
+        if (!session) {
+          window.location.href = "login.html";
+          return;
+        }
+        currentUserId = session.user.id;
+        applySpanCacheIfAvailable(currentUserId);
+
+        const [profRes, syncRes] = await Promise.all([
+          withTimeout(
+            supabaseClient.from('profiles').select('*').eq('id', currentUserId).maybeSingle(),
+            2200,
+            { data: null }
+          ),
+          skipSyncRpc
+            ? Promise.resolve({ data: null })
+            : withTimeout(supabaseClient.rpc('sync_my_trade_span_chances'), 2200, { data: null })
+        ]);
+
+        const profile = profRes?.data;
+        const syncData = syncRes?.data;
+        const isAdm = Boolean(profile?.is_admin) || String(profile?.role || '').toLowerCase() === 'admin';
+        const bal = parseFloat(profile?.balance || 0);
+        availableChances = Number(syncData?.available_chances ?? profile?.trade_span_chances ?? 0);
+        const isValidUpline = Boolean(syncData?.upline_validated ?? (bal >= 20 || Number(profile?.total_deposited || 0) >= 20));
+
+        renderSpanSummaryUI(bal, availableChances, isValidUpline, isAdm);
+        writeSpanCache(currentUserId, {
+          balance: bal,
+          availableChances,
+          isValidUpline,
+          isAdmin: isAdm
+        });
+
+        subscribeSpanRealtime(currentUserId);
+        loadNotifications().catch(() => {});
+      } finally {
+        clearTimeout(unlockTimer);
+        isLoadingSpan = false;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !isSpinning) {
+        loadTradeSpanPage(true);
+      }
+    });
+
+    (function instantBoot() {
+      try {
+        const keys = Object.keys(localStorage || {}).filter(k => k.startsWith(SPAN_CACHE_PREFIX));
+        if (keys.length === 1) {
+          const parsed = JSON.parse(localStorage.getItem(keys[0]) || "null");
+          if (parsed) {
+            availableChances = Number(parsed.availableChances ?? 0);
+            renderSpanSummaryUI(
+              Number(parsed.balance ?? 0),
+              availableChances,
+              Boolean(parsed.isValidUpline),
+              Boolean(parsed.isAdmin)
+            );
+          }
+        }
+      } catch (e) {}
+      buildCenterPatti();
+      startLiveCandleChart();
+      loadTradeSpanPage(false);
+    })();
+  </script>
+
+</body>
+</html>
