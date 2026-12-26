@@ -1,0 +1,4281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dashboard | NEXUS TRADE</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/otpauth@9/dist/otpauth.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 6%, rgba(56, 189, 248, 0.35) 0%, transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(37, 99, 235, 0.42) 0%, transparent 48%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.25) 0%, transparent 52%),
+        linear-gradient(180deg, #eef6ff 0%, #dbeafe 42%, #eff6ff 78%, #e2e8f0 100%);
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-scene svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .app-viewport {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(5px, 0.9vh, 11px) clamp(7px, 2.5vw, 14px);
+      gap: clamp(4px, 0.75vh, 8px);
+      transition: filter 0.3s ease;
+    }
+
+    .app-viewport.blurred {
+      filter: blur(4px);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      height: clamp(36px, 4.8vh, 46px);
+    }
+
+    .header-left-group {
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 2vw, 9px);
+    }
+
+    .menu-toggle-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 12px;
+      width: clamp(34px, 4.5vh, 42px);
+      height: clamp(34px, 4.5vh, 42px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      flex-shrink: 0;
+    }
+
+    .menu-toggle-btn span {
+      display: block;
+      width: 17px;
+      height: 2.4px;
+      background: linear-gradient(90deg, #fde047, #f59e0b);
+      border-radius: 2px;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-mini svg {
+      width: clamp(28px, 4.2vw, 38px);
+      height: clamp(24px, 3.6vw, 32px);
+      filter: drop-shadow(0 2px 4px rgba(180, 83, 9, 0.35));
+    }
+
+    .brand-mini-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.94;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(14.5px, 4.2vw, 21px);
+      letter-spacing: 0.4px;
+    }
+
+    .brand-mini-text span:first-child {
+      color: #0b192c;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .brand-mini-text span:last-child {
+      background: linear-gradient(180deg, #facc15 0%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 1px rgba(120, 53, 15, 0.35));
+    }
+
+    .top-icons {
+      display: flex;
+      align-items: center;
+      gap: clamp(5px, 1.8vw, 8px);
+    }
+
+    .icon-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 50%;
+      width: clamp(33px, 4.4vh, 41px);
+      height: clamp(33px, 4.4vh, 41px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      color: #fbbf24;
+    }
+
+    .icon-btn svg {
+      width: clamp(15px, 2.1vh, 19px);
+      height: clamp(15px, 2.1vh, 19px);
+      fill: #fbbf24;
+      color: #fbbf24;
+    }
+
+    .icon-btn.globe-btn svg {
+      fill: none;
+      stroke: #fbbf24;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: -4px;
+      right: -3px;
+      background: linear-gradient(180deg, #f43f5e 0%, #dc2626 100%);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 900;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.55);
+    }
+
+    .notification-badge.hidden {
+      display: none;
+    }
+
+    .promo-level-crest {
+      --crest-top: #fde047;
+      --crest-mid: #b45309;
+      --crest-bot: #3a1d06;
+      --crest-rim: #fef08a;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    .promo-level-crest svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .promo-level-crest.lvl-1 { --crest-top: #fde047; --crest-mid: #b45309; --crest-bot: #3a1d06; --crest-rim: #fef08a; }
+    .promo-level-crest.lvl-2 { --crest-top: #38bdf8; --crest-mid: #0369a1; --crest-bot: #0c2348; --crest-rim: #bae6fd; }
+    .promo-level-crest.lvl-3 { --crest-top: #c084fc; --crest-mid: #6b21a8; --crest-bot: #1e1035; --crest-rim: #e9d5ff; }
+    .promo-level-crest.lvl-4 { --crest-top: #34d399; --crest-mid: #047857; --crest-bot: #062e23; --crest-rim: #a7f3d0; }
+    .promo-level-crest.lvl-5 { --crest-top: #fb7185; --crest-mid: #9f1239; --crest-bot: #2c0713; --crest-rim: #fecdd3; }
+    .promo-level-crest.lvl-6 { --crest-top: #fef08a; --crest-mid: #d97706; --crest-bot: #120c04; --crest-rim: #ffffff; }
+
+    .notif-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(7, 19, 44, 0.76);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .notif-modal-backdrop.open {
+      display: flex;
+    }
+
+    .notif-modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 86dvh;
+      background: linear-gradient(180deg, #0b3b8c 0%, #071b46 55%, #06122c 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #f8fafc;
+      box-shadow: 0 14px 36px rgba(7, 19, 44, 0.65);
+    }
+
+    .notif-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+      padding-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .notif-modal-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #fbbf24;
+    }
+
+    .notif-close-btn {
+      background: linear-gradient(180deg, #271b08 0%, #120c04 100%);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      border-radius: 9px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .notif-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 2px;
+    }
+
+    .notif-empty-state {
+      padding: 26px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #dbeafe;
+    }
+
+    .notif-item-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #e0f2fe 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: #0f172a;
+    }
+
+    .notif-item-img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      border-radius: 9px;
+      border: 1.5px solid #d97706;
+      background: #071b46;
+      display: block;
+    }
+
+    .notif-item-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #0b3b8c;
+    }
+
+    .notif-item-msg {
+      font-size: 11.5px;
+      color: #1e293b;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .notif-item-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .notif-item-meta {
+      font-size: 9px;
+      color: #475569;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .notif-brand-link {
+      color: #b45309;
+      font-weight: 900;
+    }
+
+    .notif-action-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .notif-action-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 10.5px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .notif-action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .notif-save-btn {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      color: #ffffff;
+    }
+
+    .notif-copy-btn {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      color: #120c04;
+    }
+
+    .global-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 520;
+      background: rgba(7, 19, 44, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .global-modal-backdrop.open {
+      display: flex;
+    }
+
+    .global-modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88dvh;
+      background: linear-gradient(180deg, #0c44a3 0%, #071b46 58%, #051026 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: #f8fafc;
+      box-shadow: 0 14px 36px rgba(7, 19, 44, 0.65);
+      overflow-y: auto;
+    }
+
+    .global-banner-box {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, #e0f2fe 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #0f172a;
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    .global-banner-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .global-banner-heading {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #0b3b8c;
+      line-height: 1.3;
+    }
+
+    .global-verified-pill {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      border: 1px solid #d97706;
+      color: #120c04;
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .global-banner-sub {
+      font-size: 10.5px;
+      color: #334155;
+      line-height: 1.48;
+      font-weight: 600;
+    }
+
+    .global-section-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fbbf24;
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    .global-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .global-milestone-item {
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      border: 1px solid #93c5fd;
+      border-left: 4px solid #f59e0b;
+      border-radius: 11px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #0f172a;
+    }
+
+    .global-ms-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.8px;
+      font-weight: 900;
+      color: #0b3b8c;
+    }
+
+    .global-ms-year {
+      color: #b45309;
+      font-size: 9px;
+      font-weight: 900;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 99px;
+      padding: 1px 6px;
+      white-space: nowrap;
+    }
+
+    .global-ms-desc {
+      font-size: 10px;
+      color: #334155;
+      line-height: 1.44;
+      font-weight: 600;
+    }
+
+    .journey-closing-card {
+      background: linear-gradient(180deg, #0b4a9f 0%, #072658 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #f8fafc;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35);
+    }
+
+    .journey-closing-text {
+      font-size: 10.3px;
+      line-height: 1.48;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .journey-closing-highlight {
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #fde047;
+      font-weight: 900;
+      border-top: 1px dashed rgba(251, 191, 36, 0.45);
+      padding-top: 7px;
+      text-align: center;
+    }
+
+    .dashboard-scroll-area {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: clamp(4px, 0.72vh, 8px);
+      min-height: 0;
+    }
+
+    .dashboard-scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    .balance-card {
+      position: relative;
+      background:
+        linear-gradient(
+          90deg,
+          #0b4a9f 0%,
+          #072658 46%,
+          #05132d 56%,
+          #0d56b8 68%,
+          #1d8cf8 82%,
+          #072658 100%
+        );
+      border: 2.2px solid #f59e0b;
+      border-radius: 18px;
+      padding: clamp(6px, 0.95vh, 10px) clamp(8px, 2.5vw, 12px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow:
+        0 6px 18px rgba(11, 59, 140, 0.35),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.75),
+        inset 0 -2px 4px rgba(3, 15, 38, 0.45);
+      flex-shrink: 0;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .balance-left {
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 2vw, 10px);
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .coin-logo {
+      width: clamp(36px, 5.2vh, 42px);
+      height: clamp(36px, 5.2vh, 42px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 8px rgba(38, 161, 123, 0.65));
+    }
+
+    .coin-logo svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .balance-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .balance-label {
+      font-size: clamp(13px, 3.6vw, 16px);
+      font-weight: 900;
+      color: #fde047;
+      letter-spacing: 0.6px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .balance-value {
+      font-size: clamp(20px, 5.6vw, 26px);
+      font-weight: 900;
+      color: #22c55e;
+      margin-top: 2px;
+      line-height: 1.05;
+      letter-spacing: 0.2px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .level-box {
+      background: linear-gradient(180deg, rgba(18, 12, 4, 0.92) 0%, rgba(7, 27, 70, 0.95) 100%);
+      border: 1.8px solid #f59e0b;
+      border-radius: 13px;
+      padding: 4px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.5px;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.45);
+    }
+
+    .level-box.plan-active {
+      border-color: #facc15;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.42), inset 0 1px 0 rgba(254, 240, 138, 0.7);
+    }
+
+    .dash-crest-wrap {
+      width: clamp(42px, 11vw, 48px);
+      height: clamp(40px, 10.4vw, 46px);
+    }
+
+    .level-progress-bar {
+      width: clamp(50px, 13.5vw, 62px);
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.45);
+    }
+
+    .level-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #16a34a 0%, #4ade80 100%);
+      transition: width 0.35s ease;
+    }
+
+    .level-percent {
+      font-size: clamp(10.5px, 2.9vw, 12px);
+      color: #ffffff;
+      font-weight: 900;
+      line-height: 1.05;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+
+    .stats-grid-6 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(4px, 1.3vw, 6px);
+      flex-shrink: 0;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, #0b4a9f 0%, #072658 65%, #05132d 100%);
+      border: 1.6px solid #f59e0b;
+      border-radius: 13px;
+      padding: clamp(5px, 0.85vh, 9px) clamp(3.5px, 1.1vw, 6px);
+      text-align: center;
+      box-shadow:
+        0 4px 12px rgba(11, 59, 140, 0.25),
+        inset 0 1px 0 rgba(254, 240, 138, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .stat-icon {
+      width: clamp(17px, 2.5vh, 21px);
+      height: clamp(15px, 2.2vh, 19px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1px;
+    }
+
+    .stat-icon svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    }
+
+    .stat-title {
+      font-size: clamp(8.2px, 2.2vw, 10px);
+      font-weight: 800;
+      color: #dbeafe;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .stat-amount {
+      font-size: clamp(13px, 3.6vw, 16px);
+      font-weight: 900;
+      color: #4ade80;
+      line-height: 1.15;
+      letter-spacing: 0.15px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 8px rgba(74, 222, 128, 0.35);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .referral-card {
+      background:
+        radial-gradient(circle at 12% 50%, rgba(74, 222, 128, 0.25) 0%, transparent 32%),
+        linear-gradient(95deg, #0b4a9f 0%, #1d8cf8 45%, #0a3c82 82%, #072658 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 17px;
+      padding: clamp(5.5px, 0.85vh, 9.5px) clamp(7px, 2.2vw, 11px);
+      box-shadow:
+        0 5px 15px rgba(11, 59, 140, 0.28),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.75);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 2vw, 10px);
+    }
+
+    .ref-gift-icon {
+      width: clamp(38px, 5.6vh, 46px);
+      height: clamp(38px, 5.6vh, 46px);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: radial-gradient(circle at 35% 25%, rgba(254, 240, 138, 0.28) 0%, rgba(7, 38, 88, 0.85) 75%);
+      border: 1.4px solid rgba(250, 204, 21, 0.65);
+      box-shadow: 0 4px 10px rgba(3, 12, 28, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      padding: 3px;
+    }
+
+    .ref-gift-icon svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5));
+    }
+
+    .ref-main-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+    }
+
+    .ref-header {
+      font-size: clamp(9px, 2.5vw, 10.5px);
+      font-weight: 900;
+      color: #fde047;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    .ref-box-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 1.5px solid #f59e0b;
+      border-radius: 11px;
+      padding: 2.5px 4px 2.5px 8px;
+    }
+
+    .ref-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #f8fafc;
+      font-size: clamp(8.5px, 2.3vw, 10px);
+      font-weight: 700;
+      outline: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .copy-btn {
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+      color: #120c04;
+      border: 1.2px solid #fde047;
+      padding: 3.5px clamp(7px, 2.2vw, 11px);
+      border-radius: 8px;
+      font-size: clamp(8.5px, 2.3vw, 10px);
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+    }
+
+    .ref-footer {
+      font-size: clamp(7.8px, 2.1vw, 9px);
+      font-weight: 800;
+      color: #ffffff;
+      text-align: center;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    .team-summary-card {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(254, 240, 138, 0.35) 0%, transparent 45%),
+        linear-gradient(180deg, #1d8cf8 0%, #0d4fa8 52%, #dceeff 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 18px;
+      padding: clamp(5.5px, 0.85vh, 9.5px) clamp(6px, 2vw, 10px);
+      flex-shrink: 0;
+      box-shadow:
+        0 6px 16px rgba(11, 59, 140, 0.3),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.8);
+    }
+
+    .team-top-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(38px, 11vw, 52px) minmax(0, 1fr);
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .team-top-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .team-top-item .t-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4.5px;
+      font-size: clamp(8px, 2.2vw, 9.8px);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .team-green-icon {
+      width: clamp(13px, 3.4vw, 15.5px);
+      height: clamp(13px, 3.4vw, 15.5px);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      background: linear-gradient(180deg, rgba(20, 83, 45, 0.92) 0%, rgba(6, 78, 59, 0.96) 100%);
+      border: 1px solid rgba(134, 239, 172, 0.72);
+      box-shadow: 0 0 7px rgba(74, 222, 128, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      padding: 1.3px;
+    }
+
+    .team-green-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+    }
+
+    .team-top-item .t-val {
+      font-size: clamp(18px, 5vw, 23px);
+      font-weight: 900;
+      color: #facc15;
+      margin-top: 1px;
+      line-height: 1.05;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+    }
+
+    .team-center-shield {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .team-center-shield svg {
+      width: clamp(36px, 10vw, 48px);
+      height: clamp(36px, 10vw, 48px);
+      filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.45));
+    }
+
+    .team-sub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(2.5px, 0.45vh, 4px) clamp(4px, 1.5vw, 8px);
+    }
+
+    .team-sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: clamp(3px, 0.55vh, 4.5px) clamp(5px, 1.8vw, 9px);
+      background: linear-gradient(90deg, #071e47 0%, #0d3678 100%);
+      border: 1.2px solid #eab308;
+      border-radius: 9px;
+      font-size: clamp(8.2px, 2.2vw, 9.6px);
+      font-weight: 800;
+      color: #f8fafc;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.25);
+      min-width: 0;
+    }
+
+    .team-sub-row span:first-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .team-sub-row span:last-child {
+      color: #facc15;
+      font-weight: 900;
+      font-size: clamp(13px, 3.5vw, 16px);
+      line-height: 1.05;
+      min-width: 18px;
+      text-align: right;
+      flex-shrink: 0;
+      margin-left: 4px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    .team-history-card {
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 17px;
+      padding: 0 0 5px 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: clamp(110px, 18vh, 220px);
+      overflow: hidden;
+      box-shadow: 0 5px 15px rgba(15, 23, 42, 0.18);
+    }
+
+    .th-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(9.5px, 2.6vw, 11px);
+      font-weight: 900;
+      color: #fde047;
+      padding: clamp(4.5px, 0.65vh, 6px) 10px;
+      background: linear-gradient(90deg, #0b4a9f 0%, #1d8cf8 55%, #0a3c82 100%);
+      border-bottom: 1.5px solid #f59e0b;
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    .th-live-pill {
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+      color: #120c04;
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid #fde047;
+      flex-shrink: 0;
+    }
+
+    .th-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #16a34a;
+      display: inline-block;
+    }
+
+    .th-table-container {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-gutter: stable;
+      padding: 0 5px;
+    }
+
+    .th-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(8.5px, 2.3vw, 10px);
+      text-align: center;
+    }
+
+    .th-table th {
+      color: #0f172a;
+      font-weight: 900;
+      padding: 5px 2px;
+      border-bottom: 1.5px solid #eab308;
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    .th-table td {
+      padding: 5.5px 2px;
+      color: #0f172a;
+      font-weight: 800;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+      white-space: nowrap;
+    }
+
+    .team-badge-c { background: #7c3aed; color: #fff; padding: 1.5px 6px; border-radius: 4px; font-weight: 800; font-size: 9px; }
+    .team-badge-a { background: #2563eb; color: #fff; padding: 1.5px 6px; border-radius: 4px; font-weight: 800; font-size: 9px; }
+    .team-badge-b { background: #db2777; color: #fff; padding: 1.5px 6px; border-radius: 4px; font-weight: 800; font-size: 9px; }
+
+    .bottom-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: linear-gradient(180deg, #0c2348 0%, #071329 52%, #132a4e 100%);
+      border: 2.2px solid #f59e0b;
+      border-radius: 20px;
+      padding: clamp(4px, 0.7vh, 8px) 3px;
+      flex-shrink: 0;
+      box-shadow:
+        0 6px 20px rgba(7, 19, 44, 0.45),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.65);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-decoration: none;
+      color: #e2e8f0;
+      font-size: clamp(7.6px, 2.1vw, 10px);
+      font-weight: 700;
+      transition: 0.2s;
+      white-space: nowrap;
+      padding: 3px clamp(4px, 1.8vw, 8px);
+      border-radius: 13px;
+    }
+
+    .nav-item.active {
+      color: #facc15;
+      background: radial-gradient(circle at 50% 35%, rgba(245, 158, 11, 0.35), rgba(24, 15, 4, 0.92));
+      border: 1.3px solid #f59e0b;
+      box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.5);
+    }
+
+    .nav-item:hover {
+      color: #fde047;
+    }
+
+    .nav-item svg {
+      width: clamp(15px, 2.15vh, 19px);
+      height: clamp(15px, 2.15vh, 19px);
+      fill: currentColor;
+    }
+
+    /* =========================================================
+       LEFT DRAWER — AUTO-FIXED FULL SCREEN (NO SCROLL)
+       ========================================================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(3, 10, 28, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      display: flex;
+      justify-content: center;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-frame {
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .left-drawer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 90%;
+      max-width: 382px;
+      height: 100dvh;
+      max-height: 100dvh;
+      pointer-events: auto;
+      background:
+        repeating-linear-gradient(
+          -55deg,
+          rgba(56, 189, 248, 0.14) 0px,
+          rgba(56, 189, 248, 0.14) 10px,
+          transparent 10px,
+          transparent 24px
+        ),
+        radial-gradient(circle at 75% 8%, rgba(250, 204, 21, 0.25) 0%, transparent 38%),
+        linear-gradient(180deg, #0055ff 0%, #002e99 42%, #021238 82%, #01091d 100%);
+      border-right: 2.5px solid #fbbf24;
+      border-top-right-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow:
+        12px 0 38px rgba(0, 10, 40, 0.85),
+        inset 0 0 24px rgba(251, 191, 36, 0.2);
+      padding: clamp(7px, 1.05vh, 12px) clamp(8px, 2.2vw, 12px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(5px, 0.85vh, 10px);
+      color: #ffffff;
+      transform: translateX(-105%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 95;
+      overflow: hidden;
+    }
+
+    .drawer-backdrop.open .left-drawer {
+      transform: translateX(0);
+    }
+
+    .drawer-top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 2px;
+      flex-shrink: 0;
+    }
+
+    .drawer-brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .drawer-brand svg {
+      width: clamp(28px, 3.8vh, 34px);
+      height: clamp(24px, 3.2vh, 28px);
+      filter: drop-shadow(0 2px 6px rgba(250, 204, 21, 0.55));
+    }
+
+    .drawer-brand-title {
+      display: flex;
+      flex-direction: column;
+      line-height: 0.94;
+      font-size: clamp(14px, 2.1vh, 16.5px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.4px;
+    }
+
+    .drawer-brand-title span:first-child { color: #ffffff; text-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+    .drawer-brand-title span:last-child { color: #facc15; text-shadow: 0 2px 5px rgba(0,0,0,0.65); }
+
+    .drawer-close-btn {
+      width: clamp(31px, 4.2vh, 36px);
+      height: clamp(31px, 4.2vh, 36px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 25%, #2a1d08 0%, #0d0802 100%);
+      border: 2.2px solid #facc15;
+      color: #fde047;
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.65), inset 0 1px 0 rgba(255,255,255,0.35);
+      flex-shrink: 0;
+    }
+
+    /* Profile Card */
+    .drawer-profile-card {
+      position: relative;
+      background:
+        repeating-linear-gradient(
+          -55deg,
+          rgba(125, 211, 252, 0.16) 0px,
+          rgba(125, 211, 252, 0.16) 9px,
+          transparent 9px,
+          transparent 22px
+        ),
+        radial-gradient(circle at 50% 34%, rgba(56, 189, 248, 0.72) 0%, rgba(3, 105, 161, 0.42) 45%, rgba(2, 17, 56, 0.96) 84%),
+        linear-gradient(180deg, #0284c7 0%, #062863 58%, #020d26 100%);
+      border: 2.5px solid #facc15;
+      border-radius: 20px;
+      padding: clamp(7px, 1.05vh, 12px) 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      box-shadow:
+        0 0 20px rgba(250, 204, 21, 0.45),
+        0 8px 24px rgba(1, 8, 28, 0.78),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.9);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .drawer-level-badge-top {
+      position: absolute;
+      top: clamp(7px, 1vh, 10px);
+      right: clamp(7px, 1vh, 10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      z-index: 4;
+    }
+
+    .drawer-crest-wrap {
+      width: clamp(58px, 8vh, 72px);
+      height: clamp(44px, 6vh, 54px);
+      filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.75));
+    }
+
+    .drawer-lvl-pct-mini {
+      font-size: clamp(9.5px, 1.35vh, 11px);
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1;
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      border: 1.8px solid #bbf7d0;
+      border-radius: 99px;
+      padding: 2.5px 10px;
+      box-shadow: 0 2px 10px rgba(22, 163, 74, 0.65);
+    }
+
+    /* 1) Aviator Circle — design & colors same, size thora bada */
+    .drawer-avatar-wrap {
+      position: relative;
+      width: clamp(166px, 21.5vh, 192px);
+      height: clamp(142px, 18.2vh, 162px);
+      margin-bottom: clamp(3px, 0.55vh, 6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .drawer-wreath-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+    }
+
+    .drawer-avatar-big {
+      position: relative;
+      z-index: 2;
+      width: clamp(102px, 13.4vh, 120px);
+      height: clamp(102px, 13.4vh, 120px);
+      margin-top: clamp(10px, 1.4vh, 15px);
+      border-radius: 50%;
+      border: 3.5px solid #facc15;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.75), inset 0 0 8px rgba(0,0,0,0.35);
+      background: radial-gradient(circle at 35% 25%, #7dd3fc 0%, #0369a1 65%, #072658 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .drawer-avatar-big img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: none;
+    }
+
+    .drawer-avatar-big.has-photo img { display: block; }
+    .drawer-avatar-big.has-photo svg { display: none; }
+    .drawer-avatar-big svg { width: 80%; height: 80%; }
+
+    .avatar-cam-badge {
+      position: absolute;
+      bottom: 3px;
+      right: clamp(14px, 4.5vw, 22px);
+      z-index: 5;
+      width: clamp(34px, 4.6vh, 40px);
+      height: clamp(34px, 4.6vh, 40px);
+      border-radius: 50%;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
+      border: 2.2px solid #facc15;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255,255,255,0.28);
+      padding: 0;
+    }
+
+    .avatar-cam-badge svg {
+      width: 62%;
+      height: 62%;
+    }
+
+    .drawer-username-big {
+      width: 88%;
+      font-size: clamp(13px, 1.85vh, 15.5px);
+      font-weight: 900;
+      color: #ffffff;
+      padding: clamp(4px, 0.65vh, 6.5px) 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #0c53b8 0%, #06255c 52%, #031333 100%);
+      border: 2.2px solid #facc15;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 1.5px 0 rgba(254, 240, 138, 0.65);
+      margin-bottom: clamp(4px, 0.65vh, 7px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .drawer-uid-row {
+      width: 96%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(90deg, #040b1d 0%, #0b1838 50%, #040b1d 100%);
+      border: 2px solid #facc15;
+      border-radius: 999px;
+      padding: clamp(3px, 0.45vh, 4.5px) 6px clamp(3px, 0.45vh, 4.5px) 15px;
+      font-size: clamp(11.5px, 1.6vh, 13.5px);
+      color: #fde047;
+      font-weight: 900;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    .drawer-uid-row span,
+    .drawer-uid-row #drawerUserUid {
+      color: #4ade80;
+      font-weight: 900;
+    }
+
+    .drawer-uid-row .copy-btn {
+      border-radius: 999px;
+      padding: clamp(3.5px, 0.5vh, 5px) 13px;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .drawer-uid-row .copy-btn svg {
+      fill: #15803d;
+      color: #15803d;
+    }
+
+    /* Settings Box */
+    .drawer-settings-box {
+      position: relative;
+      border: 2.5px solid #facc15;
+      border-radius: 20px;
+      background:
+        repeating-linear-gradient(
+          -55deg,
+          rgba(255, 255, 255, 0.04) 0px,
+          rgba(255, 255, 255, 0.04) 8px,
+          transparent 8px,
+          transparent 20px
+        ),
+        linear-gradient(180deg, #2b0938 0%, #190724 55%, #110519 100%);
+      box-shadow:
+        0 0 18px rgba(250, 204, 21, 0.35),
+        0 8px 24px rgba(2, 8, 26, 0.78),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.75);
+      overflow: hidden;
+      padding: clamp(6px, 0.9vh, 9px) 8px clamp(7px, 1vh, 10px) 8px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .drawer-settings-head {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: clamp(5px, 0.75vh, 8px) 15px;
+      margin: calc(-1 * clamp(6px, 0.9vh, 9px)) -8px clamp(6px, 0.85vh, 9px) -8px;
+      background: linear-gradient(90deg, #4b0d59 0%, #6d1470 58%, #3c0947 100%);
+      border-bottom: 2.2px solid #facc15;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      font-size: clamp(13px, 1.8vh, 15px);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+    }
+
+    .drawer-settings-head::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 18px;
+      width: 44px;
+      height: 100%;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+      transform: skewX(-34deg);
+      border-left: 2px solid #fffbeb;
+      border-right: 2px solid #78350f;
+      opacity: 0.92;
+      pointer-events: none;
+    }
+
+    .drawer-settings-head svg {
+      width: 20px;
+      height: 20px;
+      fill: #facc15;
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
+      flex-shrink: 0;
+      z-index: 1;
+    }
+
+    .drawer-settings-head span { z-index: 1; }
+
+    .drawer-menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(3.5px, 0.6vh, 6.5px);
+    }
+
+    .drawer-menu-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(4px, 0.6vh, 6.5px) 13px clamp(4px, 0.6vh, 6.5px) 7px;
+      border-radius: 999px;
+      background:
+        linear-gradient(90deg, rgba(120, 26, 98, 0.72) 0%, rgba(44, 11, 56, 0.92) 38%, rgba(28, 7, 38, 0.96) 100%);
+      border: 2px solid #f59e0b;
+      box-shadow:
+        0 3px 10px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(254, 240, 138, 0.35);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease;
+    }
+
+    .drawer-menu-item:active {
+      transform: scale(0.98);
+      border-color: #fef08a;
+    }
+
+    .dmi-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .dmi-icon {
+      width: clamp(28px, 3.8vh, 34px);
+      height: clamp(25px, 3.4vh, 30px);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65));
+    }
+
+    .dmi-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .dmi-label {
+      font-size: clamp(11.8px, 1.65vh, 13.5px);
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dmi-arrow {
+      color: #facc15;
+      font-weight: 900;
+      font-size: 19px;
+      line-height: 1;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+      flex-shrink: 0;
+    }
+
+    /* Salary Eligibility Card */
+    .drawer-eligibility-wrap {
+      flex-shrink: 0;
+    }
+
+    .eligibility-box {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.5) 0%, transparent 58%),
+        linear-gradient(180deg, #0b4a9f 0%, #062254 62%, #03112d 100%);
+      border: 2.4px solid #facc15;
+      border-radius: 18px;
+      padding: clamp(7px, 1vh, 11px) 10px;
+      color: #ffffff;
+      box-shadow:
+        0 0 16px rgba(250, 204, 21, 0.35),
+        0 6px 20px rgba(1, 8, 28, 0.7),
+        inset 0 1.2px 0 rgba(254, 240, 138, 0.78);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 0.75vh, 8px);
+    }
+
+    .eligibility-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: clamp(11px, 1.5vh, 12.5px);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+    }
+
+    .eligibility-head-row span.gold { color: #fde047; }
+
+    .eligibility-select {
+      width: 100%;
+      background: linear-gradient(180deg, #07193d 0%, #030d22 100%);
+      border: 2px solid #facc15;
+      border-radius: 12px;
+      padding: clamp(6px, 0.85vh, 9px) 11px;
+      color: #fde047;
+      font-weight: 900;
+      font-size: clamp(11px, 1.5vh, 12.5px);
+      outline: none;
+      box-shadow: inset 0 1px 5px rgba(0, 0, 0, 0.65);
+    }
+
+    .btn-check-status {
+      width: 100%;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 52%, #b45309 100%);
+      color: #120c04;
+      border: 2px solid #fef08a;
+      padding: clamp(7px, 1vh, 10px) 12px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: clamp(11.5px, 1.55vh, 13px);
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .status-result-display {
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 800;
+      text-align: center;
+      display: none;
+      line-height: 1.3;
+      border: 1px solid rgba(254, 240, 138, 0.45);
+    }
+
+    /* Logout Button (kept at bottom of drawer) */
+    .drawer-menu-item.logout-item {
+      width: 100%;
+      margin: 0;
+      padding: clamp(8px, 1.15vh, 12px) 16px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 56%, #7f1d1d 100%);
+      border: 2.5px solid #facc15;
+      box-shadow:
+        0 6px 18px rgba(185, 28, 28, 0.6),
+        inset 0 1.5px 0 rgba(254, 202, 202, 0.72);
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .drawer-menu-item.logout-item .dmi-left { gap: 10px; }
+
+    .drawer-menu-item.logout-item .dmi-icon {
+      width: clamp(26px, 3.5vh, 30px);
+      height: clamp(26px, 3.5vh, 30px);
+      background: rgba(127, 29, 29, 0.75);
+      border: 1.8px solid #fecaca;
+      border-radius: 50%;
+      color: #ffffff;
+      padding: 5px;
+    }
+
+    .drawer-menu-item.logout-item .dmi-icon svg { width: 100%; height: 100%; }
+
+    .drawer-menu-item.logout-item .dmi-label {
+      color: #ffffff;
+      font-size: clamp(13.5px, 1.85vh, 15px);
+      font-weight: 900;
+      letter-spacing: 0.35px;
+    }
+
+    .drawer-menu-item.logout-item .dmi-arrow { display: none; }
+
+    .user-info-modal-backdrop,
+    .gauth-modal-backdrop,
+    .temp-alert-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 125;
+      background: rgba(7, 19, 44, 0.76);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .user-info-modal-backdrop.show,
+    .gauth-modal-backdrop.show,
+    .temp-alert-backdrop.show {
+      display: flex;
+    }
+
+    .user-info-card,
+    .gauth-card,
+    .temp-alert-box {
+      width: 100%;
+      max-width: 390px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #0c44a3 0%, #071b46 58%, #051026 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 15px;
+      color: #ffffff;
+      box-shadow: 0 12px 34px rgba(7, 19, 44, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .hd-uic-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background:
+        linear-gradient(135deg, rgba(56, 189, 248, 0.25) 0%, transparent 38%),
+        linear-gradient(125deg, #0345b8 0%, #0066ff 32%, #003594 64%, #021c56 100%);
+      border: 2.5px solid #fbbf24;
+      border-radius: 22px;
+      padding: clamp(12px, 3vw, 16px);
+      color: #ffffff;
+      box-shadow:
+        0 0 22px rgba(251, 191, 36, 0.45),
+        0 14px 36px rgba(3, 12, 34, 0.8),
+        inset 0 1.5px 0 rgba(254, 240, 138, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(9px, 2vw, 12px);
+    }
+
+    .hd-uic-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid rgba(254, 240, 138, 0.7);
+      box-shadow: 0 1px 0 rgba(251, 191, 36, 0.35);
+    }
+
+    .hd-uic-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hd-uic-hex {
+      width: clamp(44px, 11.5vw, 52px);
+      height: clamp(44px, 11.5vw, 52px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.45));
+    }
+
+    .hd-uic-heading {
+      font-size: clamp(19px, 5vw, 24px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.3px;
+      line-height: 1.1;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hd-uic-heading .t-white { color: #ffffff; }
+    .hd-uic-heading .t-gold { color: #fde047; }
+
+    .hd-uic-close {
+      width: clamp(32px, 8.5vw, 38px);
+      height: clamp(32px, 8.5vw, 38px);
+      border-radius: 50%;
+      background: linear-gradient(180deg, #1b1305 0%, #090602 100%);
+      border: 2px solid #fbbf24;
+      color: #fde047;
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+    }
+
+    .hd-uic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(7px, 2vw, 10px);
+    }
+
+    .hd-info-tile {
+      background: linear-gradient(180deg, #062152 0%, #031233 55%, #020c24 100%);
+      border: 1.8px solid #f59e0b;
+      border-radius: 14px;
+      padding: clamp(8px, 2.2vw, 11px) clamp(8px, 2.2vw, 10px);
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 1.8vw, 9px);
+      min-width: 0;
+      box-shadow:
+        0 4px 12px rgba(2, 10, 30, 0.55),
+        inset 0 1.2px 0 rgba(254, 240, 138, 0.5),
+        inset 0 -1px 0 rgba(29, 140, 248, 0.25);
+    }
+
+    .hd-info-tile.full-span {
+      grid-column: 1 / -1;
+      padding: clamp(10px, 2.6vw, 13px) clamp(12px, 3vw, 15px);
+      gap: 12px;
+    }
+
+    .hd-tile-icon {
+      width: clamp(28px, 7.5vw, 34px);
+      height: clamp(28px, 7.5vw, 34px);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+    }
+
+    .hd-tile-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hd-tile-body {
+      min-width: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hd-tile-label {
+      font-size: clamp(9.5px, 2.4vw, 11.2px);
+      font-weight: 800;
+      color: #e2e8f0;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hd-tile-val {
+      font-size: clamp(11.5px, 3.1vw, 14.5px);
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hd-tile-val.gold {
+      color: #fde047;
+      font-size: clamp(12.5px, 3.4vw, 16px);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .hd-tile-val.green {
+      color: #4ade80;
+      font-size: clamp(14px, 3.9vw, 17px);
+      text-shadow: 0 1px 6px rgba(74, 222, 128, 0.35);
+    }
+
+    .hd-tile-val.email-val {
+      font-size: clamp(9.8px, 2.55vw, 12px);
+    }
+
+    .hd-copy-btn {
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #d97706 100%);
+      color: #120c04;
+      border: 1.2px solid #fde047;
+      border-radius: 9px;
+      padding: clamp(4.5px, 1.2vw, 6px) clamp(7px, 2vw, 10px);
+      font-size: clamp(9.5px, 2.4vw, 11px);
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .hd-copy-btn:active {
+      transform: scale(0.95);
+    }
+
+    .uic-header,
+    .temp-alert-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 9px;
+      border-bottom: 1.5px solid rgba(251, 191, 36, 0.35);
+      font-size: 14px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .uic-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #fde047;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .gauth-qr-box {
+      background: #ffffff;
+      border: 2px solid #f59e0b;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .gauth-qr-box img {
+      width: 156px;
+      height: 156px;
+      display: block;
+      border-radius: 6px;
+    }
+
+    .gauth-qr-caption {
+      font-size: 10px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .gauth-secret-wrap {
+      background: rgba(5, 16, 38, 0.85);
+      border: 1.2px solid rgba(251, 191, 36, 0.55);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .gauth-secret-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #bae6fd;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .gauth-secret-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .gauth-secret-code {
+      font-size: 12px;
+      font-weight: 900;
+      color: #fde047;
+      letter-spacing: 1px;
+      word-break: break-all;
+    }
+
+    .gauth-bound-box {
+      background: rgba(21, 128, 61, 0.25);
+      border: 1.5px solid #4ade80;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .gauth-bound-title { font-size: 13px; font-weight: 900; color: #4ade80; }
+    .gauth-bound-desc { font-size: 11px; color: #f8fafc; line-height: 1.5; font-weight: 600; }
+
+    .gauth-input-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .gauth-code-input {
+      width: 100%;
+      background: #051026;
+      border: 1.5px solid #f59e0b;
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      text-align: center;
+      outline: none;
+    }
+
+    .gauth-code-input:focus { border-color: #4ade80; }
+
+    .gauth-bind-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+      color: #120c04;
+      border: 1px solid #fde047;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .gauth-unbind-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #ffffff;
+      border: 1px solid #fca5a5;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      display: none;
+    }
+
+    .gauth-status-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+
+    .gauth-status-pill.bound {
+      background: rgba(21, 128, 61, 0.35);
+      color: #4ade80;
+      border: 1px solid #4ade80;
+    }
+
+    .gauth-status-pill.unbound {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fde047;
+      border: 1px solid #f59e0b;
+    }
+
+    .temp-alert-body {
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 55vh;
+      overflow-y: auto;
+      background: rgba(5, 16, 38, 0.72);
+      border: 1.2px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px;
+      padding: 10px;
+      color: #f8fafc;
+    }
+
+    .temp-alert-footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .temp-alert-ok {
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+      color: #120c04;
+      border: 1px solid #fde047;
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      z-index: 999;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      max-width: 92%;
+      text-align: center;
+      transition: transform 0.3s ease;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+    }
+    .toast-banner.show { transform: translateX(-50%) translateY(0); }
+    .toast-success { background: #132e24; border: 1.5px solid #22c55e; color: #bbf7d0; }
+    .toast-error { background: #3b1219; border: 1.5px solid #ef4444; color: #fecaca; }
+  </style>
+</head>
+<body>
+
+  <input
+    type="file"
+    id="galleryAvatarInput"
+    accept="image/*"
+    style="display:none;"
+    onchange="handleGalleryAvatarChange(event)"
+  />
+
+  <div id="toastBox" class="toast-banner"></div>
+
+  <div id="notifModal" class="notif-modal-backdrop" onclick="if(event.target.id==='notifModal') closeNotifModal()">
+    <div class="notif-modal-card" onclick="event.stopPropagation()">
+      <div class="notif-modal-header">
+        <span class="notif-modal-title">Notifications</span>
+        <button type="button" class="notif-close-btn" onclick="closeNotifModal()">✕ Close</button>
+      </div>
+      <div id="notifModalList" class="notif-list">
+        <div class="notif-empty-state">No Notification yet</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEXUS TRADE Our Journey Modal -->
+  <div id="globalHistoryModal" class="global-modal-backdrop" onclick="if(event.target.id==='globalHistoryModal') closeGlobalHistoryModal()">
+    <div class="global-modal-card" onclick="event.stopPropagation()">
+      <div class="notif-modal-header">
+        <span class="notif-modal-title">🌐 NEXUS TRADE — Our Journey</span>
+        <button type="button" class="notif-close-btn" onclick="closeGlobalHistoryModal()">✕ Close</button>
+      </div>
+
+      <div class="global-banner-box">
+        <div class="global-banner-top">
+          <span class="global-banner-heading">OUR JOURNEY — A Journey That Started With One Thought</span>
+          <span class="global-verified-pill">Our Story</span>
+        </div>
+        <div class="global-banner-sub">
+          Nexus Trade was not made in one day. It was made from one question.
+        </div>
+        <div class="global-banner-sub">
+          Every day, millions of people in the world want to do trading, but they don't understand where to start, whom to trust, and how to keep their money safe. We saw this problem and decided to solve it.
+        </div>
+        <div class="global-banner-sub">
+          Our aim was never to make just a platform. Our aim was to make a place where a new person can also understand easily, and an old trader can also do his work in a better way.
+        </div>
+      </div>
+
+      <div class="global-section-label">In This Journey, We Kept 3 Things On Top</div>
+      <div class="global-timeline">
+        <div class="global-milestone-item">
+          <div class="global-ms-head">
+            <span>1. Simplicity — Easy To Understand</span>
+            <span class="global-ms-year">Top #1</span>
+          </div>
+          <div class="global-ms-desc">
+            Trading should not be a game of difficult words. That is why we kept everything so easy that a person who comes for the first time should not get confused.
+          </div>
+        </div>
+
+        <div class="global-milestone-item">
+          <div class="global-ms-head">
+            <span>2. Transparency — Clear Talk</span>
+            <span class="global-ms-year">Top #2</span>
+          </div>
+          <div class="global-ms-desc">
+            What is there, is clear. Nothing is hidden. The user should know what is happening with him, where his money is, and what is his profit and loss.
+          </div>
+        </div>
+
+        <div class="global-milestone-item">
+          <div class="global-ms-head">
+            <span>3. Consistency — Becoming Better Every Day</span>
+            <span class="global-ms-year">Top #3</span>
+          </div>
+          <div class="global-ms-desc">
+            We never claim that we are perfect. We claim that we try to become a little better every day. Sometimes in design, sometimes in security, sometimes in support.
+          </div>
+        </div>
+      </div>
+
+      <div class="journey-closing-card">
+        <div class="journey-closing-text">
+          Today Nexus Trade is running on the same thought. We are neither in a hurry, nor in show-off. We have come for a long race, where the win belongs to the one who never breaks the trust of his users.
+        </div>
+        <div class="journey-closing-highlight">
+          This is not just a platform, this is a responsibility. And this journey has just started.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tempAlertModal" class="temp-alert-backdrop" onclick="closeTempAlert()">
+    <div class="temp-alert-box" onclick="event.stopPropagation()">
+      <div class="temp-alert-head">
+        <span id="tempAlertTitle">🔔 Team &amp; History Alert</span>
+        <button type="button" class="drawer-close-btn" onclick="closeTempAlert()">✕</button>
+      </div>
+      <div id="tempAlertBody" class="temp-alert-body"></div>
+      <div class="temp-alert-footer">
+        <button type="button" class="temp-alert-ok" onclick="closeTempAlert()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HD User Information Modal -->
+  <div id="userInfoModal" class="user-info-modal-backdrop" onclick="closeUserInfoModal(event)">
+    <div class="hd-uic-card" onclick="event.stopPropagation()">
+      <div class="hd-uic-header">
+        <div class="hd-uic-title-group">
+          <svg class="hd-uic-hex" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="hexGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="50%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#b45309"/>
+              </linearGradient>
+              <linearGradient id="hexBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#1d8cf8"/>
+                <stop offset="100%" stop-color="#051c47"/>
+              </linearGradient>
+              <linearGradient id="userGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e0f2fe"/>
+                <stop offset="100%" stop-color="#0ea5e9"/>
+              </linearGradient>
+            </defs>
+            <polygon points="32,3 58,18 58,46 32,61 6,46 6,18" fill="url(#hexBlue)" stroke="url(#hexGold)" stroke-width="3.5" stroke-linejoin="round"/>
+            <circle cx="32" cy="24" r="8" fill="url(#userGrad)"/>
+            <path d="M18 44C18 35.5 46 35.5 46 44V46H18V44Z" fill="url(#userGrad)"/>
+            <path d="M32 36L29.5 46H34.5L32 36Z" fill="#032b73"/>
+          </svg>
+          <div class="hd-uic-heading">
+            <span class="t-white">User</span> <span class="t-gold">Information</span>
+          </div>
+        </div>
+        <button type="button" class="hd-uic-close" onclick="toggleUserInfoModal(false)" aria-label="Close">✕</button>
+      </div>
+
+      <div class="hd-uic-grid">
+        <div class="hd-info-tile">
+          <div class="hd-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <defs>
+                <linearGradient id="uIconG" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#e0f2fe"/>
+                  <stop offset="100%" stop-color="#0284c7"/>
+                </linearGradient>
+              </defs>
+              <circle cx="20" cy="13" r="7" fill="url(#uIconG)"/>
+              <path d="M8 33C8 24.5 32 24.5 32 33V35H8V33Z" fill="url(#uIconG)"/>
+              <path d="M20 26L18 35H22L20 26Z" fill="#082f49"/>
+            </svg>
+          </div>
+          <div class="hd-tile-body">
+            <span class="hd-tile-label">User Name</span>
+            <span class="hd-tile-val" id="infoUserName">-</span>
+          </div>
+        </div>
+
+        <div class="hd-info-tile">
+          <div class="hd-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <defs>
+                <linearGradient id="walletG" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="55%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+              </defs>
+              <rect x="4" y="10" width="32" height="22" rx="4.5" fill="url(#walletG)" stroke="#fef08a" stroke-width="1"/>
+              <path d="M4 13C4 10.5 6 8.5 8.5 8.5H27L31 12H4V13Z" fill="#b45309"/>
+              <rect x="24" y="17.5" width="13" height="7" rx="3" fill="#d97706" stroke="#fef08a" stroke-width="1"/>
+              <circle cx="28" cy="21" r="1.8" fill="#fef08a"/>
+            </svg>
+          </div>
+          <div class="hd-tile-body">
+            <span class="hd-tile-label">UID</span>
+            <span class="hd-tile-val gold" id="infoUserUid">-</span>
+          </div>
+          <button type="button" class="hd-copy-btn" onclick="copyUid()">Copy</button>
+        </div>
+
+        <div class="hd-info-tile">
+          <div class="hd-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <defs>
+                <linearGradient id="mailG" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#bae6fd"/>
+                  <stop offset="100%" stop-color="#0284c7"/>
+                </linearGradient>
+              </defs>
+              <rect x="4" y="9" width="32" height="22" rx="4" fill="url(#mailG)"/>
+              <path d="M5 11L20 22L35 11" stroke="#082f49" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="hd-tile-body">
+            <span class="hd-tile-label">Email</span>
+            <span class="hd-tile-val email-val" id="infoUserEmail">-</span>
+          </div>
+        </div>
+
+        <div class="hd-info-tile">
+          <div class="hd-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <circle cx="20" cy="20" r="15" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+              <ellipse cx="20" cy="20" rx="7" ry="15" stroke="#e0f2fe" stroke-width="1.8"/>
+              <line x1="6" y1="15" x2="34" y2="15" stroke="#e0f2fe" stroke-width="1.8"/>
+              <line x1="6" y1="25" x2="34" y2="25" stroke="#e0f2fe" stroke-width="1.8"/>
+            </svg>
+          </div>
+          <div class="hd-tile-body">
+            <span class="hd-tile-label">Country Code</span>
+            <span class="hd-tile-val" id="infoCountryCode">-</span>
+          </div>
+        </div>
+
+        <div class="hd-info-tile">
+          <div class="hd-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <defs>
+                <linearGradient id="phoneG" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#bae6fd"/>
+                  <stop offset="100%" stop-color="#0284c7"/>
+                </linearGradient>
+              </defs>
+              <path d="M12.5 6C11 6 9.5 6.8 8.8 8.2L6.5 12.5C5.7 14 6 16 7.2 17.5C11.2 22.8 17.2 28.8 22.5 32.8C24 34 26 34.3 27.5 33.5L31.8 31.2C33.2 30.5 34 29 34 27.5C34 26.2 33.2 25 32 24.4L27.2 22C25.9 21.4 24.3 21.7 23.4 22.8L21.5 25C18.8 23.2 16.8 21.2 15 18.5L17.2 16.6C18.3 15.7 18.6 14.1 18 12.8L15.6 8C15 6.8 13.8 6 12.5 6Z" fill="url(#phoneG)"/>
+            </svg>
+          </div>
+          <div class="hd-tile-body">
+            <span class="hd-tile-label">Phone Number</span>
+            <span class="hd-tile-val" id="infoPhoneNo">-</span>
+          </div>
+        </div>
+
+        <div class="hd-info-tile">
+          <div class="hd-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <rect x="6" y="16" width="28" height="19" rx="3" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>
+              <rect x="4" y="12" width="32" height="6" rx="2" fill="#ef4444" stroke="#7f1d1d" stroke-width="1"/>
+              <rect x="17.5" y="12" width="5" height="23" fill="#fde047"/>
+              <path d="M20 12C15 6 10 6 10 10C10 12 15 12 20 12ZM20 12C25 6 30 6 30 10C30 12 25 12 20 12Z" fill="#fde047" stroke="#b45309" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="hd-tile-body">
+            <span class="hd-tile-label">Referral Code</span>
+            <span class="hd-tile-val gold" id="infoRefCode">-</span>
+          </div>
+          <button type="button" class="hd-copy-btn" onclick="copyRefCode()">Copy</button>
+        </div>
+
+        <div class="hd-info-tile full-span">
+          <div class="hd-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <rect x="4" y="7" width="24" height="24" rx="4" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+              <rect x="4" y="7" width="24" height="7" rx="3" fill="#0284c7"/>
+              <rect x="9" y="3" width="3" height="7" rx="1.5" fill="#e0f2fe"/>
+              <rect x="20" y="3" width="3" height="7" rx="1.5" fill="#e0f2fe"/>
+              <rect x="8.5" y="18" width="4" height="3.5" rx="1" fill="#082f49"/>
+              <rect x="14.5" y="18" width="4" height="3.5" rx="1" fill="#082f49"/>
+              <rect x="8.5" y="23.5" width="4" height="3.5" rx="1" fill="#082f49"/>
+              <circle cx="28" cy="28" r="9" fill="#0284c7" stroke="#e0f2fe" stroke-width="2"/>
+              <path d="M28 23V28L31.5 30" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="hd-tile-body">
+            <span class="hd-tile-label">Account Created</span>
+            <span class="hd-tile-val green" id="infoCreatedAt">-</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="googleAuthModal" class="gauth-modal-backdrop" onclick="closeGoogleAuthModal(event)">
+    <div class="gauth-card" onclick="event.stopPropagation()">
+      <div class="uic-header" style="margin-bottom:0;">
+        <div class="uic-title">🔐 Google Authenticator</div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span id="gauthStatusBadge" class="gauth-status-pill unbound">Not Bound</span>
+          <button type="button" class="drawer-close-btn" onclick="toggleGoogleAuthModal(false)">✕</button>
+        </div>
+      </div>
+
+      <div id="gauthSetupSection" style="display:flex; flex-direction:column; gap:11px;">
+        <div class="gauth-qr-box">
+          <img id="gauthQrImg" src="" alt="Google Authenticator QR Code" />
+          <div class="gauth-qr-caption">Scan this QR code in Google Authenticator</div>
+        </div>
+
+        <div class="gauth-secret-wrap">
+          <div class="gauth-secret-label">
+            <span>Secret Key</span>
+          </div>
+          <div class="gauth-secret-row">
+            <span id="gauthSecretCode" class="gauth-secret-code">-</span>
+            <button type="button" class="copy-btn" onclick="copyGauthSecret()">Copy</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="gauthSixDigitInput" class="gauth-input-label">Enter 6-Digit Authenticator Code</label>
+          <input
+            type="text"
+            id="gauthSixDigitInput"
+            class="gauth-code-input"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="000000"
+            oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)"
+          />
+        </div>
+
+        <button type="button" id="gauthActionBtn" class="gauth-bind-btn" onclick="bindGoogleAuthenticator()">Bind 2FA</button>
+      </div>
+
+      <div id="gauthBoundSection" class="gauth-bound-box">
+        <div class="gauth-bound-title">2FA Bound &amp; Active</div>
+        <div class="gauth-bound-desc">
+          ✅ Account Protected<br/>
+          Google Authenticator is ON. Your account is now 100% safe from unauthorized login.
+        </div>
+      </div>
+
+      <button type="button" id="gauthUnbindBtn" class="gauth-unbind-btn" onclick="unbindGoogleAuthenticator()">Unbind 2FA</button>
+    </div>
+  </div>
+
+  <!-- Fixed Blue + Gold Background Scene -->
+  <div class="bg-scene">
+    <svg viewBox="0 0 440 900" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyBlueBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f8fbff"/>
+          <stop offset="45%" stop-color="#dbeafe"/>
+          <stop offset="100%" stop-color="#eff6ff"/>
+        </linearGradient>
+        <linearGradient id="royalSweepA" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#2563eb"/>
+          <stop offset="55%" stop-color="#0b4a9f"/>
+          <stop offset="100%" stop-color="#062354"/>
+        </linearGradient>
+        <linearGradient id="royalSweepB" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85"/>
+          <stop offset="55%" stop-color="#1d4ed8" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#071b46"/>
+        </linearGradient>
+        <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="50%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+        <pattern id="dotGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.4" fill="#64748b" fill-opacity="0.28"/>
+        </pattern>
+      </defs>
+
+      <rect width="440" height="900" fill="url(#skyBlueBg)"/>
+      <rect x="115" y="0" width="160" height="110" fill="url(#dotGrid)"/>
+
+      <path d="M 275 0 L 440 0 L 440 245 Q 345 170, 225 145 Z" fill="url(#royalSweepA)"/>
+      <path d="M 330 0 L 440 0 L 440 165 Q 375 110, 285 0 Z" fill="url(#royalSweepB)"/>
+      <path d="M 268 0 L 284 0 L 208 158 L 194 152 Z" fill="url(#goldRibbon)"/>
+      <path d="M 315 0 L 327 0 L 235 162 L 224 156 Z" fill="url(#goldRibbon)" opacity="0.75"/>
+
+      <path d="M 0 650 Q 170 595, 440 705 L 440 900 L 0 900 Z" fill="url(#royalSweepA)" opacity="0.22"/>
+      <path d="M 0 795 Q 210 735, 440 830 L 440 900 L 0 900 Z" fill="url(#royalSweepB)" opacity="0.78"/>
+      <path d="M 0 790 Q 210 730, 440 825" fill="none" stroke="url(#goldRibbon)" stroke-width="5"/>
+    </svg>
+  </div>
+
+  <!-- Left Slide-out Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawerOnOutside(event)">
+    <div class="drawer-frame">
+      <aside class="left-drawer" onclick="event.stopPropagation()">
+        <div class="drawer-top-header">
+          <div class="drawer-brand">
+            <svg viewBox="0 0 42 36" fill="none">
+              <path d="M3 30L13 8L22 22L32 5" stroke="#f59e0b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M24 5H34V15" stroke="#fde047" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="drawer-brand-title">
+              <span>NEXUS</span>
+              <span>TRADE</span>
+            </div>
+          </div>
+          <button type="button" class="drawer-close-btn" onclick="toggleDrawer(false)" title="Close Menu">✕</button>
+        </div>
+
+        <!-- Profile Card -->
+        <div class="drawer-profile-card">
+          <div class="drawer-level-badge-top">
+            <div id="drawerVipCrest" class="promo-level-crest lvl-1 drawer-crest-wrap" aria-label="User Level Badge"></div>
+            <div class="drawer-lvl-pct-mini" id="drawerLevelPercent">0%</div>
+          </div>
+
+          <div class="drawer-avatar-wrap">
+            <svg class="drawer-wreath-svg" viewBox="0 0 150 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="wreathGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fef9c3"/>
+                  <stop offset="45%" stop-color="#facc15"/>
+                  <stop offset="100%" stop-color="#92400e"/>
+                </linearGradient>
+                <linearGradient id="crownRuby" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#fb7185"/>
+                  <stop offset="100%" stop-color="#9f1239"/>
+                </linearGradient>
+              </defs>
+              <path d="M51 24L57 8L75 18L93 8L99 24L91 31H59L51 24Z" fill="url(#wreathGold)" stroke="#78350f" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M58 26H92V31H58Z" fill="#d97706" stroke="#78350f" stroke-width="1"/>
+              <circle cx="75" cy="14" r="3" fill="url(#crownRuby)" stroke="#fef08a" stroke-width="0.7"/>
+              <circle cx="59" cy="16" r="2" fill="#38bdf8"/>
+              <circle cx="91" cy="16" r="2" fill="#38bdf8"/>
+              <path d="M62 114C30 105 18 76 30 42" stroke="url(#wreathGold)" stroke-width="5.2" stroke-linecap="round"/>
+              <ellipse cx="42" cy="99" rx="9" ry="4" transform="rotate(48 42 99)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+              <ellipse cx="32" cy="87" rx="9.5" ry="4.2" transform="rotate(34 32 87)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+              <ellipse cx="25" cy="72" rx="9.5" ry="4.2" transform="rotate(16 25 72)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+              <ellipse cx="25" cy="56" rx="9" ry="4" transform="rotate(-12 25 56)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+              <ellipse cx="33" cy="41" rx="8.5" ry="3.8" transform="rotate(-38 33 41)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+              <path d="M88 114C120 105 132 76 120 42" stroke="url(#wreathGold)" stroke-width="5.2" stroke-linecap="round"/>
+              <ellipse cx="108" cy="99" rx="9" ry="4" transform="rotate(-48 108 99)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+              <ellipse cx="118" cy="87" rx="9.5" ry="4.2" transform="rotate(-34 118 87)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+              <ellipse cx="125" cy="72" rx="9.5" ry="4.2" transform="rotate(-16 125 72)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+              <ellipse cx="125" cy="56" rx="9" ry="4" transform="rotate(12 125 56)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+              <ellipse cx="117" cy="41" rx="8.5" ry="3.8" transform="rotate(38 117 41)" fill="url(#wreathGold)" stroke="#78350f" stroke-width="0.6"/>
+            </svg>
+
+            <div
+              id="drawerAvatarBox"
+              class="drawer-avatar-big"
+              title="Gallery se picture add karein"
+              onclick="openGalleryAvatarPicker()"
+            >
+              <img id="drawerAvatarImg" src="" alt="User Avatar" />
+              <svg viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="23" r="11.5" fill="#f3c693"/>
+                <path d="M20 20C20 11 44 11 44 20C44 16 20 16 20 20Z" fill="#1e1b18"/>
+                <rect x="21" y="19.5" width="9.5" height="6" rx="1.8" fill="#0f172a"/>
+                <rect x="33.5" y="19.5" width="9.5" height="6" rx="1.8" fill="#0f172a"/>
+                <line x1="30.5" y1="22.5" x2="33.5" y2="22.5" stroke="#0f172a" stroke-width="1.8"/>
+                <path d="M14 56C14 42 50 42 50 56Z" fill="#dc2626"/>
+              </svg>
+            </div>
+            <button
+              type="button"
+              class="avatar-cam-badge"
+              title="Add Photo from Gallery"
+              aria-label="Add Photo from Gallery"
+              onclick="openGalleryAvatarPicker()"
+            >
+              <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="3" y="7.5" width="22" height="15.5" rx="3.5" fill="#1e293b" stroke="#e2e8f0" stroke-width="1.4"/>
+                <path d="M8.5 7.5L10.3 4.8H17.7L19.5 7.5" fill="#334155" stroke="#e2e8f0" stroke-width="1.3" stroke-linejoin="round"/>
+                <circle cx="21.2" cy="11.3" r="1.4" fill="#fde047"/>
+                <circle cx="14" cy="15.4" r="5.2" fill="#0f172a" stroke="#94a3b8" stroke-width="1.4"/>
+                <circle cx="14" cy="15.4" r="3" fill="#0284c7"/>
+                <circle cx="12.6" cy="13.9" r="1.15" fill="#e0f2fe"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="drawer-username-big" id="drawerUserName">Loading...</div>
+
+          <div class="drawer-uid-row">
+            <span>UID: <span id="drawerUserUid">------</span></span>
+            <button type="button" class="copy-btn" onclick="copyUid()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Settings Box -->
+        <div class="drawer-settings-box">
+          <div class="drawer-settings-head">
+            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+            <span>Settings</span>
+          </div>
+
+          <div class="drawer-menu-list">
+            <div class="drawer-menu-item" onclick="openUserInformationCard()">
+              <div class="dmi-left">
+                <div class="dmi-icon">
+                  <svg viewBox="0 0 36 32"><polygon points="10,2 26,2 34,16 26,30 10,30 2,16" fill="#180824" stroke="#facc15" stroke-width="2.4"/><circle cx="18" cy="11.5" r="3.4" fill="#38bdf8"/><path d="M11.5 23.5C11.5 19.5 24.5 19.5 24.5 23.5Z" fill="#38bdf8"/></svg>
+                </div>
+                <span class="dmi-label">User Information</span>
+              </div>
+              <span class="dmi-arrow">›</span>
+            </div>
+
+            <div class="drawer-menu-item" onclick="openGoogleAuthenticatorModal()">
+              <div class="dmi-left">
+                <div class="dmi-icon">
+                  <svg viewBox="0 0 36 32"><polygon points="10,2 26,2 34,16 26,30 10,30 2,16" fill="#180824" stroke="#facc15" stroke-width="2.4"/><text x="18" y="21.5" text-anchor="middle" fill="#60a5fa" font-size="15" font-weight="900">G</text></svg>
+                </div>
+                <span class="dmi-label">Google Authenticator</span>
+              </div>
+              <span class="dmi-arrow">›</span>
+            </div>
+
+            <div class="drawer-menu-item" onclick="handleDrawerAction('Official Telegram Channel')">
+              <div class="dmi-left">
+                <div class="dmi-icon">
+                  <svg viewBox="0 0 36 32"><polygon points="10,2 26,2 34,16 26,30 10,30 2,16" fill="#180824" stroke="#facc15" stroke-width="2.4"/><path d="M24.2 10.6L10.3 16c-.9.4-.9 1 0 1.2l3.5 1.1 1.4 4.3c.2.5.4.6.8.3l2-1.9 4.1 3c.7.4 1.3.2 1.5-.7l2.5-11.8c.3-1-.4-1.4-1.3-1z" fill="#38bdf8"/></svg>
+                </div>
+                <span class="dmi-label">Telegram</span>
+              </div>
+              <span class="dmi-arrow">›</span>
+            </div>
+
+            <div class="drawer-menu-item" onclick="handleDrawerAction('Support Team')">
+              <div class="dmi-left">
+                <div class="dmi-icon">
+                  <svg viewBox="0 0 36 32"><polygon points="10,2 26,2 34,16 26,30 10,30 2,16" fill="#180824" stroke="#facc15" stroke-width="2.4"/><path d="M11 17.5v-1.5a7 7 0 0 1 14 0v1.5" fill="none" stroke="#38bdf8" stroke-width="2.4"/><rect x="9.5" y="16.5" width="3.5" height="6" rx="1.5" fill="#38bdf8"/><rect x="23" y="16.5" width="3.5" height="6" rx="1.5" fill="#38bdf8"/></svg>
+                </div>
+                <span class="dmi-label">Support Team</span>
+              </div>
+              <span class="dmi-arrow">›</span>
+            </div>
+
+            <div class="drawer-menu-item" onclick="handleDrawerAction('Email Service')">
+              <div class="dmi-left">
+                <div class="dmi-icon">
+                  <svg viewBox="0 0 36 32"><polygon points="10,2 26,2 34,16 26,30 10,30 2,16" fill="#180824" stroke="#facc15" stroke-width="2.4"/><rect x="10.5" y="11" width="15" height="10.5" rx="1.8" fill="#38bdf8"/><path d="M11 12L18 17L25 12" fill="none" stroke="#180824" stroke-width="1.8"/></svg>
+                </div>
+                <span class="dmi-label">Email Service</span>
+              </div>
+              <span class="dmi-arrow">›</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Salary Eligibility Card -->
+        <div class="drawer-eligibility-wrap">
+          <div class="eligibility-box">
+            <div class="eligibility-head-row">
+              <span>🔍 Check Your</span>
+              <span class="gold">Salary Status Instantly</span>
+            </div>
+            <select id="salaryLevelSelect" class="eligibility-select">
+              <option value="2">🪙 Level 2 Salary ($300 /mo)</option>
+              <option value="3">🪙 Level 3 Salary ($600 /mo)</option>
+              <option value="4">🪙 Level 4 Salary ($1,200 /mo)</option>
+              <option value="5">🪙 Level 5 Salary ($2,500 /mo)</option>
+              <option value="6">🪙 Level 6 Salary ($5,000 /mo)</option>
+            </select>
+            <button type="button" class="btn-check-status" onclick="checkUserEligibility()">🚀 Check My Eligibility Status</button>
+            <div id="eligibilityResult" class="status-result-display"></div>
+          </div>
+        </div>
+
+        <!-- Logout Button (kept; Buy/Sell trading card removed) -->
+        <div class="drawer-menu-item logout-item" onclick="handleLogout()">
+          <div class="dmi-left">
+            <div class="dmi-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 13v-2H7V8l-5 4 5 4v-3h9zM20 3h-9c-1.1 0-2 .9-2 2v4h2V5h9v14h-9v-4H9v4c0 1.1.9 2 2 2h9c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+            </div>
+            <span class="dmi-label">Logout</span>
+          </div>
+          <span class="dmi-arrow">›</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Main Home Page -->
+  <div id="mainAppViewport" class="app-viewport">
+    <header class="top-bar">
+      <div class="header-left-group">
+        <button type="button" class="menu-toggle-btn" onclick="toggleDrawer(true)" title="Open Menu" aria-label="Open Menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+
+        <div class="brand-mini">
+          <svg viewBox="0 0 42 36" fill="none">
+            <path d="M3 30L13 8L22 22L32 5" stroke="#d97706" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M24 5H34V15" stroke="#facc15" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="brand-mini-text">
+            <span>NEXUS</span>
+            <span>TRADE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-icons">
+        <button type="button" class="icon-btn" onclick="openNotifModal()" title="Notifications" aria-label="Notifications">
+          <span id="notifBadge" class="notification-badge hidden">0</span>
+          <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        </button>
+        <button type="button" class="icon-btn globe-btn" onclick="openGlobalHistoryModal()" title="Our Journey" aria-label="Our Journey">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="4.2" ry="9" />
+            <line x1="3.5" y1="9" x2="20.5" y2="9" />
+            <line x1="3.5" y1="15" x2="20.5" y2="15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="dashboard-scroll-area">
+      <div class="balance-card">
+        <div class="balance-left">
+          <div class="coin-logo" aria-label="USDT Monogram">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="usdtSphere" cx="32%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#50d2a8"/>
+                  <stop offset="55%" stop-color="#26a17b"/>
+                  <stop offset="100%" stop-color="#11664c"/>
+                </radialGradient>
+                <linearGradient id="usdtGoldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="50%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+              </defs>
+              <circle cx="32" cy="32" r="29" fill="url(#usdtSphere)" stroke="url(#usdtGoldRim)" stroke-width="3.2"/>
+              <circle cx="32" cy="32" r="24.5" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+              <path d="M18 19.5H46V25.5H35.5V29.8C42.9 30.2 48 31.8 48 33.9C48 36 42.9 37.6 35.5 38V48.5H28.5V38C21.1 37.6 16 36 16 33.9C16 31.8 21.1 30.2 28.5 29.8V25.5H18V19.5Z" fill="#ffffff"/>
+              <ellipse cx="32" cy="33.7" rx="11.2" ry="3.2" fill="url(#usdtSphere)"/>
+            </svg>
+          </div>
+          <div class="balance-info">
+            <span class="balance-label">TOTAL BALANCE</span>
+            <div class="balance-value" id="userBalance">$0.00 USDT</div>
+          </div>
+        </div>
+        <div class="level-box" id="dashLevelBox">
+          <div id="dashVipCrest" class="promo-level-crest lvl-1 dash-crest-wrap" aria-label="Dashboard Level Badge"></div>
+          <div class="level-progress-bar">
+            <div class="level-progress-fill" id="dashLevelFill"></div>
+          </div>
+          <span class="level-percent" id="dashLevelPercent">0%</span>
+        </div>
+      </div>
+
+      <div class="stats-grid-6">
+        <div class="stat-card">
+          <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 24">
+              <rect x="3" y="9" width="22" height="13" rx="2.5" fill="#16a34a" stroke="#14532d" stroke-width="1.2"/>
+              <rect x="1.5" y="6" width="25" height="4.5" rx="1.5" fill="#22c55e" stroke="#14532d" stroke-width="1.2"/>
+              <rect x="12" y="6" width="4" height="16" fill="#facc15"/>
+              <path d="M14 6C11 2 7 2 7 4.5C7 6 11 6 14 6ZM14 6C17 2 21 2 21 4.5C21 6 17 6 14 6Z" fill="#fde047" stroke="#b45309" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="stat-title">Rewards</div>
+          <div class="stat-amount" id="statRewards">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 24">
+              <rect x="3" y="14" width="4.5" height="8" rx="1" fill="#4ade80"/>
+              <rect x="9.5" y="11" width="4.5" height="11" rx="1" fill="#22c55e"/>
+              <rect x="16" y="7" width="4.5" height="15" rx="1" fill="#16a34a"/>
+              <path d="M4 11L12 6L18 9L25 3" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M21 3H25V7" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="stat-title">Daily Profit</div>
+          <div class="stat-amount" id="statDailyProfit">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 24">
+              <ellipse cx="9" cy="18" rx="6" ry="2.6" fill="#22c55e" stroke="#14532d" stroke-width="1"/>
+              <ellipse cx="9" cy="15" rx="6" ry="2.6" fill="#4ade80" stroke="#14532d" stroke-width="1"/>
+              <ellipse cx="9" cy="12" rx="6" ry="2.6" fill="#22c55e" stroke="#14532d" stroke-width="1"/>
+              <ellipse cx="20" cy="19" rx="5.5" ry="2.4" fill="#16a34a" stroke="#14532d" stroke-width="1"/>
+              <ellipse cx="20" cy="16" rx="5.5" ry="2.4" fill="#4ade80" stroke="#14532d" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="stat-title">Total Profit</div>
+          <div class="stat-amount" id="statTotalProfit">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 24">
+              <circle cx="14" cy="8.5" r="3.6" fill="#fde047"/>
+              <path d="M7.5 21C7.5 16.5 20.5 16.5 20.5 21Z" fill="#facc15"/>
+              <circle cx="7" cy="10" r="2.8" fill="#bae6fd"/>
+              <path d="M2 21C2 17.5 11.5 17.5 11.5 21Z" fill="#93c5fd"/>
+              <circle cx="21" cy="10" r="2.8" fill="#bae6fd"/>
+              <path d="M16.5 21C16.5 17.5 26 17.5 26 21Z" fill="#93c5fd"/>
+            </svg>
+          </div>
+          <div class="stat-title">Referrals</div>
+          <div class="stat-amount" id="statReferrals">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 24">
+              <path d="M14 2L23 5.5V12C23 17.5 19 21.3 14 23C9 21.3 5 17.5 5 12V5.5L14 2Z" fill="#16a34a" stroke="#fde047" stroke-width="1.8"/>
+              <path d="M10.5 12.5L13 15L18 9.8" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="stat-title">Team %</div>
+          <div class="stat-amount" id="statTeamComm">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 24">
+              <rect x="4" y="6" width="20" height="15" rx="3" fill="#0f172a" stroke="#f59e0b" stroke-width="1.4"/>
+              <rect x="16" y="10.5" width="9" height="6.5" rx="2" fill="#1e293b" stroke="#fde047" stroke-width="1.2"/>
+              <circle cx="19.5" cy="13.75" r="1.4" fill="#4ade80"/>
+            </svg>
+          </div>
+          <div class="stat-title">Salary Income</div>
+          <div class="stat-amount" id="statSalary">$0.00</div>
+        </div>
+      </div>
+
+      <div class="referral-card">
+        <div class="ref-gift-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="gbFrontL" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#10b981"/>
+                <stop offset="50%" stop-color="#059669"/>
+                <stop offset="100%" stop-color="#064e3b"/>
+              </linearGradient>
+              <linearGradient id="gbFrontR" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#059669"/>
+                <stop offset="100%" stop-color="#022c22"/>
+              </linearGradient>
+              <linearGradient id="gbLidTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="100%" stop-color="#047857"/>
+              </linearGradient>
+              <linearGradient id="gbGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fef9c3"/>
+                <stop offset="35%" stop-color="#facc15"/>
+                <stop offset="70%" stop-color="#d97706"/>
+                <stop offset="100%" stop-color="#92400e"/>
+              </linearGradient>
+              <linearGradient id="gbGoldDark" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#78350f"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="32" cy="56.5" rx="20" ry="4" fill="#000000" fill-opacity="0.45"/>
+            <path d="M12 28 L32 37 L32 55 L12 46 Z" fill="url(#gbFrontL)" stroke="#064e3b" stroke-width="0.6"/>
+            <path d="M52 28 L32 37 L32 55 L52 46 Z" fill="url(#gbFrontR)" stroke="#022c22" stroke-width="0.6"/>
+            <path d="M19.5 31.4 L24.5 33.6 L24.5 51.6 L19.5 49.4 Z" fill="url(#gbGold)"/>
+            <path d="M39.5 33.6 L44.5 31.4 L44.5 49.4 L39.5 51.6 Z" fill="url(#gbGoldDark)"/>
+            <path d="M11 28 L32 37.5 L53 28 L53 31 L32 40.5 L11 31 Z" fill="#022c22" fill-opacity="0.5"/>
+            <path d="M9 21 L32 31 L32 37 L9 27 Z" fill="url(#gbFrontL)" stroke="#fde047" stroke-width="0.5"/>
+            <path d="M55 21 L32 31 L32 37 L55 27 Z" fill="url(#gbFrontR)" stroke="#b45309" stroke-width="0.5"/>
+            <path d="M32 12 L55 21 L32 31 L9 21 Z" fill="url(#gbLidTop)" stroke="#6ee7b7" stroke-width="0.8"/>
+            <path d="M19.5 16.9 L44.5 26.8 L39.5 29 L14.5 19.1 Z" fill="url(#gbGold)"/>
+            <path d="M44.5 16.9 L19.5 26.8 L24.5 29 L49.5 19.1 Z" fill="url(#gbGoldDark)"/>
+            <path d="M17.5 24.7 L22.5 26.9 L22.5 32.9 L17.5 30.7 Z" fill="url(#gbGold)"/>
+            <path d="M41.5 26.9 L46.5 24.7 L46.5 30.7 L41.5 32.9 Z" fill="url(#gbGoldDark)"/>
+            <path d="M32 21 C24 10, 14 13, 18 19 C20 22, 27 21.5, 32 21 Z" fill="url(#gbGold)" stroke="#92400e" stroke-width="0.7"/>
+            <path d="M32 21 C40 10, 50 13, 46 19 C44 22, 37 21.5, 32 21 Z" fill="url(#gbGold)" stroke="#92400e" stroke-width="0.7"/>
+            <path d="M30 20 C24 14, 19 15.5, 21 18.2 C22.5 19.8, 27 19.8, 30 20 Z" fill="#92400e" fill-opacity="0.4"/>
+            <path d="M34 20 C40 14, 45 15.5, 43 18.2 C41.5 19.8, 37 19.8, 34 20 Z" fill="#92400e" fill-opacity="0.4"/>
+            <ellipse cx="32" cy="20.5" rx="4.2" ry="3.2" fill="url(#gbGold)" stroke="#78350f" stroke-width="0.7"/>
+            <path d="M16 9 L17 12 L20 13 L17 14 L16 17 L15 14 L12 13 L15 12 Z" fill="#fef08a"/>
+            <path d="M49 8 L49.7 10.2 L52 11 L49.7 11.8 L49 14 L48.3 11.8 L46 11 L48.3 10.2 Z" fill="#ffffff" fill-opacity="0.9"/>
+          </svg>
+        </div>
+        <div class="ref-main-col">
+          <div class="ref-header">🔗 Referral Link:</div>
+          <div class="ref-box-row">
+            <input type="text" id="refLinkInput" class="ref-input" value="https://abi3090-web.github.io/signup.html?ref=..." readonly />
+            <button type="button" class="copy-btn" onclick="copyRefLink()">Copy</button>
+          </div>
+          <div class="ref-footer">Share your referral link and earn rewards!</div>
+        </div>
+      </div>
+
+      <div class="team-summary-card">
+        <div class="team-top-row">
+          <div class="team-top-item">
+            <div class="t-label">
+              <span class="team-green-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <defs>
+                    <linearGradient id="teamGreenGradA" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#86efac"/>
+                      <stop offset="55%" stop-color="#22c55e"/>
+                      <stop offset="100%" stop-color="#15803d"/>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="11.5" cy="8" r="3.4" fill="url(#teamGreenGradA)"/>
+                  <path d="M5 19.5C5 15.8 18 15.8 18 19.5Z" fill="url(#teamGreenGradA)"/>
+                  <circle cx="17.8" cy="9.2" r="2.3" fill="#4ade80" fill-opacity="0.92"/>
+                  <path d="M15.2 19.3C15.2 16.9 21.8 16.9 21.8 19.3Z" fill="url(#teamGreenGradA)"/>
+                </svg>
+              </span>
+              <span>Total Register Team</span>
+            </div>
+            <div class="t-val" id="totalRegTeam">0</div>
+          </div>
+          <div class="team-center-shield" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <path d="M13 42L8 51L17 50L19 57L26 49" fill="#eab308" stroke="#92400e" stroke-width="1.2"/>
+              <path d="M51 42L56 51L47 50L45 57L38 49" fill="#eab308" stroke="#92400e" stroke-width="1.2"/>
+              <path d="M32 7L52 15V31C52 43 43 51 32 56C21 51 12 43 12 31V15L32 7Z" fill="#120c04" stroke="#facc15" stroke-width="3.2"/>
+              <circle cx="32" cy="25" r="5" fill="#facc15"/>
+              <path d="M23 39C23 33.5 41 33.5 41 39Z" fill="#facc15"/>
+              <circle cx="22.5" cy="27.5" r="3.6" fill="#eab308"/>
+              <circle cx="41.5" cy="27.5" r="3.6" fill="#eab308"/>
+            </svg>
+          </div>
+          <div class="team-top-item">
+            <div class="t-label">
+              <span class="team-green-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <defs>
+                    <linearGradient id="teamGreenGradB" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#86efac"/>
+                      <stop offset="55%" stop-color="#22c55e"/>
+                      <stop offset="100%" stop-color="#15803d"/>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="10" cy="8.2" r="3.2" fill="url(#teamGreenGradB)"/>
+                  <path d="M4 19.5C4 16 16 16 16 19.5Z" fill="url(#teamGreenGradB)"/>
+                  <circle cx="18.2" cy="14.5" r="4.3" fill="#16a34a" stroke="#bbf7d0" stroke-width="1.1"/>
+                  <path d="M16.2 14.6L17.6 16L20.3 13.2" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span>Total Valid Team</span>
+            </div>
+            <div class="t-val" id="totalValidTeam">0</div>
+          </div>
+        </div>
+        <div class="team-sub-grid">
+          <div class="team-sub-row"><span>Total Direct A</span><span id="regDirectA">0</span></div>
+          <div class="team-sub-row"><span>Total Valid Direct A</span><span id="valDirectA">0</span></div>
+          <div class="team-sub-row"><span>Total Direct B</span><span id="regDirectB">0</span></div>
+          <div class="team-sub-row"><span>Total Valid Direct B</span><span id="valDirectB">0</span></div>
+          <div class="team-sub-row"><span>Total Direct C</span><span id="regDirectC">0</span></div>
+          <div class="team-sub-row"><span>Total Valid Direct C</span><span id="valDirectC">0</span></div>
+        </div>
+      </div>
+
+      <div class="team-history-card">
+        <div class="th-header">
+          <span>🕒 Team History</span>
+          <span class="th-live-pill"><span class="th-live-dot"></span>Live Feed</span>
+        </div>
+        <div class="th-table-container">
+          <table class="th-table">
+            <thead>
+              <tr>
+                <th>User Name</th>
+                <th>Team</th>
+                <th>Valid</th>
+                <th>Amount</th>
+                <th>Date &amp; Time</th>
+              </tr>
+            </thead>
+            <tbody id="teamHistoryTbody">
+              <tr>
+                <td colspan="5" style="padding:18px; color:#64748b;">Loading team records...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <nav class="bottom-nav">
+      <a href="dashboard.html" class="nav-item active">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="promotions.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76l1-1.36 1 1.36L15.38 12 17 10.83 14.92 8H20v6z"/></svg>
+        <span>Promotions</span>
+      </a>
+      <a href="trade.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+        <span>Trade</span>
+      </a>
+      <a href="span.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8.009 8.009 0 0 1-8 8zm1-13h-2v5.41l3.29 3.3 1.42-1.42L13 11.59z"/></svg>
+        <span>Trade Span</span>
+      </a>
+      <a href="asset.html" class="nav-item">
+        <svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.89-2-2V5c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 .89 2 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        <span>Asset</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://mzqduhqtdlvymeiouhxi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_NtapCzhK706QFomb1adwjQ_luVqjlfu";
+    const SEEN_NOTIF_KEY = "nexus_seen_announcement_ids";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUserProfile = null;
+    let currentAuthUser = null;
+    let currentAuthUserId = null;
+    let currentGauthSecret = "";
+    let isGauthBound = false;
+    let lastTeamAlertText = "No team alert yet.";
+    let realtimeTeamChannel = null;
+    let realtimeProfileChannel = null;
+    let realtimeVipChannel = null;
+    let realtimeIncomesChannel = null;
+    let currentAnnouncements = [];
+    let dbReadAnnouncementIds = new Set();
+    let notifChannel = null;
+    let dbVipLevels = [
+      { level: 1, name: 'VIP Trader Plan', min_balance: 20, daily_rate: 1.8, req_direct_a_50: 0, req_direct_a_100: 0, req_direct_a_200: 0, req_indirect_bc_20: 0, req_indirect_bc_50: 0 },
+      { level: 2, name: 'Pro Elite Plan', min_balance: 200, daily_rate: 2.0, req_direct_a_50: 3, req_direct_a_100: 0, req_direct_a_200: 0, req_indirect_bc_20: 3, req_indirect_bc_50: 0 },
+      { level: 3, name: 'Master Venture Plan', min_balance: 300, daily_rate: 2.5, req_direct_a_50: 0, req_direct_a_100: 2, req_direct_a_200: 0, req_indirect_bc_20: 5, req_indirect_bc_50: 0 },
+      { level: 4, name: 'Prime Executive Plan', min_balance: 500, daily_rate: 3.5, req_direct_a_50: 0, req_direct_a_100: 3, req_direct_a_200: 0, req_indirect_bc_20: 2, req_indirect_bc_50: 3 },
+      { level: 5, name: 'Royal Syndicate Plan', min_balance: 1000, daily_rate: 4.0, req_direct_a_50: 0, req_direct_a_100: 3, req_direct_a_200: 0, req_indirect_bc_20: 5, req_indirect_bc_50: 5 },
+      { level: 6, name: 'Nexus Sovereign Plan', min_balance: 2000, daily_rate: 5.5, req_direct_a_50: 0, req_direct_a_100: 3, req_direct_a_200: 2, req_indirect_bc_20: 5, req_indirect_bc_50: 5 }
+    ];
+    let latestTeamSummary = {
+      validA_20: 0, validA_50: 0, validA_100: 0, validA_200: 0,
+      validBC_20: 0, validBC_50: 0
+    };
+
+    async function copyToClipboardSafe(text, successMsg = "Copied!") {
+      const val = String(text || "");
+      if (!val) return false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(val);
+          showToast(successMsg, "success");
+          return true;
+        }
+      } catch (e) {}
+
+      const ta = document.createElement("textarea");
+      ta.value = val;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg, "success");
+        return true;
+      } catch (err) {
+        showToast("Copy failed", "error");
+        return false;
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    function renderPromoLevelCrestSvg(levelNum, uidSuffix = 'dash') {
+      const lvl = Math.min(6, Math.max(1, Number(levelNum) || 1));
+      const gradId = `crestFill_${uidSuffix}_${lvl}`;
+      const wings = uidSuffix === 'drawer' ? `
+        <path d="M15 24C8 20 3 23 1 28C5 28 9 29 14 32Z" fill="url(#${gradId})" stroke="var(--crest-rim)" stroke-width="1.2"/>
+        <path d="M16 32C9 31 5 34 4 38C8 37 12 37 16 39Z" fill="url(#${gradId})" stroke="var(--crest-rim)" stroke-width="1.1"/>
+        <path d="M57 24C64 20 69 23 71 28C67 28 63 29 58 32Z" fill="url(#${gradId})" stroke="var(--crest-rim)" stroke-width="1.2"/>
+        <path d="M56 32C63 31 67 34 68 38C64 37 60 37 56 39Z" fill="url(#${gradId})" stroke="var(--crest-rim)" stroke-width="1.1"/>
+      ` : '';
+      const vb = uidSuffix === 'drawer' ? '0 0 72 60' : '0 0 64 60';
+      const tx = uidSuffix === 'drawer' ? 36 : 32;
+      const shift = uidSuffix === 'drawer' ? 4 : 0;
+      return `
+        <svg viewBox="${vb}" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${gradId}" x1="12%" y1="4%" x2="88%" y2="96%">
+              <stop offset="0%" stop-color="var(--crest-top)"/>
+              <stop offset="52%" stop-color="var(--crest-mid)"/>
+              <stop offset="100%" stop-color="var(--crest-bot)"/>
+            </linearGradient>
+          </defs>
+          ${wings}
+          <path d="M${16+shift} 9L${22+shift} 14L${32+shift} 5L${42+shift} 14L${48+shift} 9L${45+shift} 19H${19+shift}L${16+shift} 9Z" fill="var(--crest-rim)" stroke="#78350f" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M${11+shift} 19.5C${11+shift} 17.5 ${12.6+shift} 16.5 ${14.8+shift} 16.5H${49.2+shift}C${51.4+shift} 16.5 ${53+shift} 17.5 ${53+shift} 19.5V31.5C${53+shift} 43.2 ${44.3+shift} 51.8 ${32+shift} 56.8C${19.7+shift} 51.8 ${11+shift} 43.2 ${11+shift} 31.5V19.5Z" fill="url(#${gradId})" stroke="var(--crest-rim)" stroke-width="2.6"/>
+          <path d="M${15.5+shift} 21.5H${48.5+shift}V31.2C${48.5+shift} 40.8 ${41.6+shift} 47.9 ${32+shift} 52.1C${22.4+shift} 47.9 ${15.5+shift} 40.8 ${15.5+shift} 31.2V21.5Z" fill="rgba(5, 16, 38, 0.36)" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+          <text x="${tx}" y="29.5" text-anchor="middle" fill="#fde047" font-size="8.6" font-weight="900" letter-spacing="0.6">LEVEL</text>
+          <text x="${tx}" y="45.8" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="900">${lvl}</text>
+        </svg>
+      `;
+    }
+
+    function applyLevelCrest(el, levelNum, suffix) {
+      if (!el) return;
+      const lvl = Math.min(6, Math.max(1, Number(levelNum) || 1));
+      el.classList.remove('lvl-1', 'lvl-2', 'lvl-3', 'lvl-4', 'lvl-5', 'lvl-6');
+      el.classList.add(`lvl-${lvl}`);
+      el.innerHTML = renderPromoLevelCrestSvg(lvl, suffix);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function openGlobalHistoryModal() {
+      const modal = document.getElementById('globalHistoryModal');
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeGlobalHistoryModal() {
+      const modal = document.getElementById('globalHistoryModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function formatAnnouncedUtcDateTime(rawCreatedAt) {
+      const d = rawCreatedAt ? new Date(rawCreatedAt) : new Date();
+      const target = Number.isNaN(d.getTime()) ? new Date() : d;
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const year = target.getUTCFullYear();
+      const month = pad2(target.getUTCMonth() + 1);
+      const day = pad2(target.getUTCDate());
+      const hours = pad2(target.getUTCHours());
+      const minutes = pad2(target.getUTCMinutes());
+      const seconds = pad2(target.getUTCSeconds());
+      return `${year}-${month}-${day} UTC ${hours}:${minutes}:${seconds}`;
+    }
+
+    function getSeenStorageKey(uid = currentAuthUserId) {
+      return `${SEEN_NOTIF_KEY}_${uid || 'guest'}`;
+    }
+
+    function readSeenIds(uid = currentAuthUserId) {
+      try {
+        const raw = localStorage.getItem(getSeenStorageKey(uid));
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.map(String) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeSeenIds(ids, uid = currentAuthUserId) {
+      try {
+        localStorage.setItem(
+          getSeenStorageKey(uid),
+          JSON.stringify(Array.from(new Set(ids.map(String))).slice(0, 200))
+        );
+      } catch (e) {}
+    }
+
+    async function loadReadAnnouncementIdsFromDb(uid = currentAuthUserId) {
+      if (!uid) return new Set();
+      try {
+        const { data, error } = await supabaseClient
+          .from('announcement_reads')
+          .select('announcement_id')
+          .eq('user_id', uid);
+
+        if (error || !Array.isArray(data)) {
+          return dbReadAnnouncementIds;
+        }
+
+        const nextSet = new Set(data.map(r => String(r.announcement_id)));
+        dbReadAnnouncementIds = nextSet;
+        const merged = Array.from(new Set([...readSeenIds(uid), ...nextSet]));
+        writeSeenIds(merged, uid);
+        return nextSet;
+      } catch (e) {
+        return dbReadAnnouncementIds;
+      }
+    }
+
+    async function persistReadAnnouncementsToDb(ids, uid = currentAuthUserId) {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const cleanIds = Array.from(
+        new Set(
+          (ids || [])
+            .map(v => String(v ?? '').trim())
+            .filter(s => uuidRegex.test(s))
+        )
+      );
+      if (!uid || cleanIds.length === 0) return;
+
+      cleanIds.forEach(id => dbReadAnnouncementIds.add(id));
+      writeSeenIds([...readSeenIds(uid), ...cleanIds], uid);
+
+      try {
+        const { error } = await supabaseClient.rpc('mark_announcements_read', {
+          p_announcement_ids: cleanIds
+        });
+        if (!error) return;
+      } catch (e) {}
+
+      try {
+        const rows = cleanIds.map(announcement_id => ({
+          user_id: uid,
+          announcement_id
+        }));
+        await supabaseClient
+          .from('announcement_reads')
+          .upsert(rows, { onConflict: 'user_id,announcement_id', ignoreDuplicates: true });
+      } catch (e) {}
+    }
+
+    function updateNotifBadge() {
+      const badge = document.getElementById('notifBadge');
+      if (!badge) return;
+      const seen = new Set([
+        ...readSeenIds(currentAuthUserId),
+        ...Array.from(dbReadAnnouncementIds)
+      ]);
+      const unreadCount = currentAnnouncements.filter(
+        n => n && n.id != null && !seen.has(String(n.id))
+      ).length;
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.textContent = '0';
+        badge.classList.add('hidden');
+      }
+    }
+
+    function buildFullPostText(item) {
+      const parts = [];
+      if (item?.title) parts.push(String(item.title).trim());
+      if (item?.message) parts.push(String(item.message).trim());
+      if (item?.image_url && !String(item.image_url).startsWith('data:')) {
+        parts.push(String(item.image_url).trim());
+      }
+      parts.push(`www.NexusTradeLive\n${formatAnnouncedUtcDateTime(item?.created_at)}`);
+      return parts.join('\n\n');
+    }
+
+    async function copyAnnouncementPost(index) {
+      const item = currentAnnouncements[index];
+      if (!item) return;
+      const textToCopy = buildFullPostText(item);
+      if (!textToCopy) {
+        showToast("Nothing to copy", "error");
+        return;
+      }
+      await copyToClipboardSafe(textToCopy, "Post copied!");
+    }
+
+    function triggerDownloadHref(href, filename) {
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    async function saveAnnouncementPicture(index) {
+      const item = currentAnnouncements[index];
+      const imgUrl = String(item?.image_url || '').trim();
+      if (!imgUrl) {
+        showToast("No picture in this post", "error");
+        return;
+      }
+
+      const safeTitle = String(item?.title || 'nexus-trade-post')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'nexus-trade-post';
+
+      try {
+        if (imgUrl.startsWith('data:image/')) {
+          const extMatch = imgUrl.match(/^data:image\/([a-zA-Z0-9+]+);/);
+          const ext = (extMatch && extMatch[1]) ? extMatch[1].replace('jpeg', 'jpg') : 'jpg';
+          triggerDownloadHref(imgUrl, `${safeTitle}.${ext}`);
+          showToast("Picture saved!", "success");
+          return;
+        }
+
+        const resp = await fetch(imgUrl, { mode: 'cors' });
+        if (!resp.ok) throw new Error('Fetch failed');
+        const blob = await resp.blob();
+        const ext = (blob.type && blob.type.split('/')[1]) ? blob.type.split('/')[1].replace('jpeg', 'jpg') : 'jpg';
+        const blobUrl = URL.createObjectURL(blob);
+        triggerDownloadHref(blobUrl, `${safeTitle}.${ext}`);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        showToast("Picture saved!", "success");
+      } catch (err) {
+        const link = document.createElement('a');
+        link.href = imgUrl;
+        link.download = `${safeTitle}.jpg`;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Opened picture to save", "success");
+      }
+    }
+
+    function renderAnnouncementsModal() {
+      const container = document.getElementById('notifModalList');
+      if (!container) return;
+
+      if (!currentAnnouncements.length) {
+        container.innerHTML = `<div class="notif-empty-state">No Notification yet</div>`;
+        return;
+      }
+
+      container.innerHTML = currentAnnouncements.map((item, idx) => {
+        const imgUrl = String(item.image_url || '').trim();
+        const imgHtml = imgUrl
+          ? `<img src="${escapeHtml(imgUrl)}" alt="Notification Picture" class="notif-item-img" onerror="this.style.display='none'" />`
+          : '';
+        const saveBtnHtml = imgUrl
+          ? `<button type="button" class="notif-action-btn notif-save-btn" onclick="saveAnnouncementPicture(${idx})">Save</button>`
+          : '';
+        const announcedUtc = formatAnnouncedUtcDateTime(item.created_at);
+        return `
+          <article class="notif-item-card">
+            ${imgHtml}
+            <div class="notif-item-title">${escapeHtml(item.title || 'Announcement')}</div>
+            <div class="notif-item-msg">${escapeHtml(item.message || '')}</div>
+            <div class="notif-item-footer">
+              <div class="notif-item-meta">
+                <span class="notif-brand-link">www.NexusTradeLive</span>
+                <span>${escapeHtml(announcedUtc)}</span>
+              </div>
+              <div class="notif-action-btns">
+                ${saveBtnHtml}
+                <button type="button" class="notif-action-btn notif-copy-btn" onclick="copyAnnouncementPost(${idx})">Copy</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openNotifModal() {
+      renderAnnouncementsModal();
+      const modal = document.getElementById('notifModal');
+      if (modal) modal.classList.add('open');
+
+      const idsToMark = currentAnnouncements
+        .filter(n => n && n.id != null)
+        .map(n => String(n.id));
+
+      const seen = readSeenIds(currentAuthUserId);
+      writeSeenIds([...seen, ...idsToMark], currentAuthUserId);
+      idsToMark.forEach(id => dbReadAnnouncementIds.add(id));
+      updateNotifBadge();
+
+      if (currentAuthUserId && idsToMark.length > 0) {
+        persistReadAnnouncementsToDb(idsToMark, currentAuthUserId);
+      }
+    }
+
+    function closeNotifModal() {
+      const modal = document.getElementById('notifModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    async function loadAnnouncements() {
+      const [{ data, error }] = await Promise.all([
+        supabaseClient
+          .from('broadcast_notifications')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(30),
+        loadReadAnnouncementIdsFromDb(currentAuthUserId)
+      ]);
+
+      if (!error && Array.isArray(data)) {
+        currentAnnouncements = data;
+      } else {
+        currentAnnouncements = [];
+      }
+
+      updateNotifBadge();
+      if (document.getElementById('notifModal')?.classList.contains('open')) {
+        renderAnnouncementsModal();
+      }
+    }
+
+    function subscribeRealtimeAnnouncements() {
+      if (notifChannel) return;
+      notifChannel = supabaseClient
+        .channel('public:broadcast_notifications:dashboard')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'broadcast_notifications' },
+          async (payload) => {
+            await loadAnnouncements();
+            const newTitle = payload?.new?.title || 'New Notification';
+            showToast(`📢 ${newTitle}`, 'success');
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'DELETE', schema: 'public', table: 'broadcast_notifications' },
+          async () => {
+            await loadAnnouncements();
+          }
+        )
+        .subscribe();
+    }
+
+    function getAvatarStorageKey(userId) {
+      return `nexus_user_avatar_${userId || "guest"}`;
+    }
+
+    function getGauthStorageKey(userId) {
+      return `nexus_gauth_${userId || "guest"}`;
+    }
+
+    function applyAvatarPhoto(src) {
+      const box = document.getElementById("drawerAvatarBox");
+      const img = document.getElementById("drawerAvatarImg");
+      if (!box || !img) return;
+
+      if (src && typeof src === "string" && src.trim()) {
+        img.src = src.trim();
+        box.classList.add("has-photo");
+      } else {
+        img.removeAttribute("src");
+        box.classList.remove("has-photo");
+      }
+    }
+
+    function loadSavedAvatar(userId, profile, authUser) {
+      const uid = userId || profile?.id || authUser?.id || "guest";
+      let saved =
+        profile?.avatar_url ||
+        profile?.avatar ||
+        authUser?.user_metadata?.avatar_url ||
+        authUser?.user_metadata?.avatar ||
+        "";
+
+      if (!saved) {
+        try {
+          saved = localStorage.getItem(getAvatarStorageKey(uid)) || "";
+        } catch (e) {}
+      } else {
+        try {
+          localStorage.setItem(getAvatarStorageKey(uid), saved);
+        } catch (e) {}
+      }
+
+      applyAvatarPhoto(saved);
+    }
+
+    function openGalleryAvatarPicker() {
+      const input = document.getElementById("galleryAvatarInput");
+      if (input) {
+        input.value = "";
+        input.click();
+      }
+    }
+
+    function compressImageToDataUrl(file, maxSize = 220, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > h && w > maxSize) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else if (h >= w && h > maxSize) {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleGalleryAvatarChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (!file.type || !file.type.startsWith("image/")) {
+        showToast("Please select an image from gallery", "error");
+        return;
+      }
+
+      try {
+        const dataUrl = await compressImageToDataUrl(file, 220, 0.78);
+        applyAvatarPhoto(dataUrl);
+
+        const uid = currentAuthUserId || currentUserProfile?.id || "guest";
+        try {
+          localStorage.setItem(getAvatarStorageKey(uid), dataUrl);
+        } catch (e) {}
+
+        if (uid !== "guest") {
+          await Promise.allSettled([
+            supabaseClient
+              .from("profiles")
+              .update({ avatar_url: dataUrl })
+              .eq("id", uid),
+            supabaseClient.auth.updateUser({
+              data: { avatar_url: dataUrl }
+            })
+          ]);
+        }
+
+        showToast("Profile Saved", "success");
+      } catch (err) {
+        console.error("Avatar load error:", err);
+        showToast("Could not load selected image", "error");
+      }
+    }
+
+    function generateBase32Secret(length = 20) {
+      if (window.OTPAuth && window.OTPAuth.Secret) {
+        return new window.OTPAuth.Secret({ size: length }).base32;
+      }
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      const array = new Uint8Array(length);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(array);
+      } else {
+        for (let i = 0; i < length; i++) array[i] = Math.floor(Math.random() * 256);
+      }
+      let out = "";
+      for (let i = 0; i < length; i++) {
+        out += chars[array[i] % chars.length];
+      }
+      return out;
+    }
+
+    function verifyTotpToken(secretBase32, token6) {
+      if (!window.OTPAuth || !window.OTPAuth.TOTP) return false;
+      try {
+        const cleanSecret = String(secretBase32 || "").replace(/\s+/g, "").toUpperCase();
+        const cleanToken = String(token6 || "").trim();
+        if (!/^\d{6}$/.test(cleanToken) || !cleanSecret) return false;
+
+        const delta = window.OTPAuth.TOTP.validate({
+          secret: cleanSecret,
+          token: cleanToken,
+          algorithm: "SHA1",
+          digits: 6,
+          period: 30,
+          window: 1
+        });
+        return delta !== null;
+      } catch (e) {
+        console.error("TOTP validation error:", e);
+        return false;
+      }
+    }
+
+    function persistGoogleAuthState(uid, secret, bound) {
+      currentGauthSecret = String(secret || "").replace(/\s+/g, "").toUpperCase();
+      isGauthBound = Boolean(bound);
+      try {
+        localStorage.setItem(
+          getGauthStorageKey(uid || "guest"),
+          JSON.stringify({ secret: currentGauthSecret, bound: isGauthBound })
+        );
+      } catch (e) {}
+    }
+
+    function loadSavedGoogleAuth(userId, profile, authUser) {
+      const uid = userId || profile?.id || authUser?.id || "guest";
+      let savedObj = null;
+
+      try {
+        const raw = localStorage.getItem(getGauthStorageKey(uid));
+        if (raw) savedObj = JSON.parse(raw);
+      } catch (e) {}
+
+      const secret =
+        profile?.google_auth_secret ||
+        authUser?.user_metadata?.google_auth_secret ||
+        savedObj?.secret ||
+        generateBase32Secret(20);
+
+      const bound = Boolean(
+        profile?.google_auth_enabled ||
+        authUser?.user_metadata?.google_auth_enabled ||
+        savedObj?.bound
+      );
+
+      persistGoogleAuthState(uid, secret, bound);
+    }
+
+    function buildOtpauthUri() {
+      const accountLabel = currentAuthUser?.email || currentUserProfile?.email || "NexusTradeUser";
+      if (window.OTPAuth && window.OTPAuth.TOTP) {
+        const totp = new window.OTPAuth.TOTP({
+          issuer: "NEXUS TRADE",
+          label: accountLabel,
+          algorithm: "SHA1",
+          digits: 6,
+          period: 30,
+          secret: currentGauthSecret
+        });
+        return totp.toString();
+      }
+      const encodedLabel = encodeURIComponent(accountLabel);
+      const issuer = encodeURIComponent("NEXUS TRADE");
+      return `otpauth://totp/${issuer}:${encodedLabel}?secret=${currentGauthSecret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
+    }
+
+    function renderGoogleAuthModal() {
+      const badge = document.getElementById("gauthStatusBadge");
+      const setupSection = document.getElementById("gauthSetupSection");
+      const boundSection = document.getElementById("gauthBoundSection");
+      const unbindBtn = document.getElementById("gauthUnbindBtn");
+
+      document.getElementById("gauthSixDigitInput").value = "";
+
+      if (isGauthBound) {
+        badge.textContent = "Bound";
+        badge.className = "gauth-status-pill bound";
+        setupSection.style.display = "none";
+        boundSection.style.display = "flex";
+        unbindBtn.style.display = "block";
+      } else {
+        const otpauthUrl = buildOtpauthUri();
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(otpauthUrl)}`;
+        document.getElementById("gauthQrImg").src = qrSrc;
+        document.getElementById("gauthSecretCode").textContent = currentGauthSecret;
+
+        badge.textContent = "Not Bound";
+        badge.className = "gauth-status-pill unbound";
+        setupSection.style.display = "flex";
+        boundSection.style.display = "none";
+        unbindBtn.style.display = "none";
+      }
+    }
+
+    function openGoogleAuthenticatorModal() {
+      toggleDrawer(false);
+      renderGoogleAuthModal();
+      toggleGoogleAuthModal(true);
+    }
+
+    function toggleGoogleAuthModal(show) {
+      const modal = document.getElementById("googleAuthModal");
+      if (show) modal.classList.add("show");
+      else modal.classList.remove("show");
+    }
+
+    function closeGoogleAuthModal(event) {
+      if (event.target.id === "googleAuthModal") {
+        toggleGoogleAuthModal(false);
+      }
+    }
+
+    function copyGauthSecret() {
+      if (!currentGauthSecret || isGauthBound) return;
+      copyToClipboardSafe(currentGauthSecret, "Secret key copied!");
+    }
+
+    async function bindGoogleAuthenticator() {
+      const code = String(document.getElementById("gauthSixDigitInput").value || "").trim();
+      if (!/^\d{6}$/.test(code)) {
+        showToast("Please enter a valid 6-digit code", "error");
+        return;
+      }
+
+      if (!verifyTotpToken(currentGauthSecret, code)) {
+        showToast("Invalid 6-digit Google Authenticator code", "error");
+        return;
+      }
+
+      const uid = currentAuthUserId || currentUserProfile?.id || "guest";
+      persistGoogleAuthState(uid, currentGauthSecret, true);
+
+      if (uid !== "guest") {
+        await Promise.allSettled([
+          supabaseClient
+            .from("profiles")
+            .update({ google_auth_secret: currentGauthSecret, google_auth_enabled: true })
+            .eq("id", uid),
+          supabaseClient.auth.updateUser({
+            data: { google_auth_secret: currentGauthSecret, google_auth_enabled: true }
+          })
+        ]);
+      }
+
+      renderGoogleAuthModal();
+      showToast("Google Authenticator 2FA bound successfully!", "success");
+    }
+
+    async function unbindGoogleAuthenticator() {
+      const uid = currentAuthUserId || currentUserProfile?.id || "guest";
+      const freshSecret = generateBase32Secret(20);
+      persistGoogleAuthState(uid, freshSecret, false);
+
+      if (uid !== "guest") {
+        await Promise.allSettled([
+          supabaseClient
+            .from("profiles")
+            .update({ google_auth_secret: freshSecret, google_auth_enabled: false })
+            .eq("id", uid),
+          supabaseClient.auth.updateUser({
+            data: { google_auth_secret: freshSecret, google_auth_enabled: false }
+          })
+        ]);
+      }
+
+      renderGoogleAuthModal();
+      showToast("2FA unbound. Scan the new QR or secret key to bind again.", "success");
+    }
+
+    function checkUserEligibility() {
+      const selectEl = document.getElementById('salaryLevelSelect');
+      const resultBox = document.getElementById('eligibilityResult');
+      if (!selectEl || !resultBox) return;
+
+      const selectedLevel = selectEl.value;
+      resultBox.style.display = "block";
+
+      const reqs = {
+        "2": { a: 15, bc: 50 },
+        "3": { a: 25, bc: 90 },
+        "4": { a: 40, bc: 150 },
+        "5": { a: 60, bc: 250 },
+        "6": { a: 100, bc: 500 }
+      };
+
+      const target = reqs[selectedLevel];
+      const validACount = Number(latestTeamSummary?.validA_20 || 0);
+      const validBCCount = Number(latestTeamSummary?.validBC_20 || 0);
+      const isEligible = (validACount >= target.a) && (validBCCount >= target.bc);
+
+      if (isEligible) {
+        resultBox.style.background = "#132e24";
+        resultBox.style.color = "#4ade80";
+        resultBox.textContent = `🎉 Congratulations! You are ELIGIBLE for Level ${selectedLevel} Salary!`;
+      } else {
+        resultBox.style.background = "#3b0d1e";
+        resultBox.style.color = "#fecdd3";
+        resultBox.textContent = `❌ INELIGIBLE: You have ${validACount}/${target.a} Direct A & ${validBCCount}/${target.bc} Indirect B/C valid ($20+) members.`;
+      }
+    }
+
+    function showDebugAlert(title, message) {
+      lastTeamAlertText = message;
+      document.getElementById('tempAlertTitle').textContent = title || "🔔 Team Alert";
+      document.getElementById('tempAlertBody').textContent = message;
+      document.getElementById('tempAlertModal').classList.add('show');
+    }
+
+    function closeTempAlert() {
+      document.getElementById('tempAlertModal').classList.remove('show');
+    }
+
+    function toggleDrawer(show) {
+      const backdrop = document.getElementById('drawerBackdrop');
+      const mainApp = document.getElementById('mainAppViewport');
+      if (show) {
+        backdrop.classList.add('open');
+        mainApp.classList.add('blurred');
+      } else {
+        backdrop.classList.remove('open');
+        mainApp.classList.remove('blurred');
+      }
+    }
+
+    function closeDrawerOnOutside(event) {
+      if (event.target.id === 'drawerBackdrop' || event.target.classList.contains('drawer-frame')) {
+        toggleDrawer(false);
+      }
+    }
+
+    function openUserInformationCard() {
+      toggleDrawer(false);
+      toggleUserInfoModal(true);
+    }
+
+    function toggleUserInfoModal(show) {
+      const modal = document.getElementById('userInfoModal');
+      if (show) modal.classList.add('show');
+      else modal.classList.remove('show');
+    }
+
+    function closeUserInfoModal(event) {
+      if (event.target.id === 'userInfoModal') {
+        toggleUserInfoModal(false);
+      }
+    }
+
+    function handleDrawerAction(label) {
+      toggleDrawer(false);
+      showToast(`Opening ${label}...`, 'success');
+    }
+
+    async function handleLogout() {
+      toggleDrawer(false);
+      showToast("Logging out...", "success");
+      try {
+        await supabaseClient.auth.signOut({ scope: "local" });
+      } catch (e) {}
+      try {
+        Object.keys(localStorage).forEach((key) => {
+          if (key.startsWith("sb-") || key.includes("supabase.auth")) {
+            localStorage.removeItem(key);
+          }
+        });
+        sessionStorage.clear();
+      } catch (e) {}
+      setTimeout(() => {
+        window.location.replace("login.html");
+      }, 600);
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.className = `toast-banner show ${type === 'success' ? 'toast-success' : 'toast-error'}`;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { box.classList.remove('show'); }, 2500);
+    }
+
+    function copyRefLink() {
+      const copyText = document.getElementById("refLinkInput");
+      if (!copyText.value || copyText.value.includes("...")) return;
+      copyToClipboardSafe(copyText.value, "Referral link copied successfully!");
+    }
+
+    function copyUid() {
+      const uidText = document.getElementById("drawerUserUid").textContent;
+      if (!uidText || uidText === "------" || uidText === "-") return;
+      copyToClipboardSafe(uidText, "UID copied successfully!");
+    }
+
+    function copyRefCode() {
+      const refCodeText = document.getElementById("infoRefCode").textContent;
+      if (!refCodeText || refCodeText === "-") return;
+      copyToClipboardSafe(refCodeText, "Referral code copied successfully!");
+    }
+
+    function formatDateTime(isoString) {
+      if (!isoString) return "-";
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return isoString;
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+    }
+
+    function fallbackUidFromId(userId) {
+      const str = String(userId || "000000");
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+      }
+      return String((Math.abs(hash) % 900000) + 100000);
+    }
+
+    function fallbackRefCodeFromId(userId, username = "") {
+      const cleanUser = String(username || "NT")
+        .replace(/[^A-Za-z0-9]/g, "")
+        .toUpperCase()
+        .slice(0, 4) || "NX";
+      const str = String(userId || "USER");
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+      }
+      const suffix = Math.abs(hash).toString(36).toUpperCase().padStart(4, "0").slice(0, 4);
+      return `NT${cleanUser}${suffix}`;
+    }
+
+    async function loadVipLevelsFromDb() {
+      const { data, error } = await supabaseClient
+        .from('vip_levels')
+        .select('*')
+        .eq('is_active', true)
+        .order('level', { ascending: true });
+
+      if (!error && Array.isArray(data) && data.length > 0) {
+        dbVipLevels = data.map(r => ({
+          level: Number(r.level || 1),
+          name: String(r.name || `VIP Level ${r.level}`),
+          min_balance: Number(r.min_balance ?? 20),
+          daily_rate: Number(r.daily_rate ?? 1.8),
+          req_direct_a_50: Number(r.req_direct_a_50 ?? 0),
+          req_direct_a_100: Number(r.req_direct_a_100 ?? 0),
+          req_direct_a_200: Number(r.req_direct_a_200 ?? 0),
+          req_indirect_bc_20: Number(r.req_indirect_bc_20 ?? 0),
+          req_indirect_bc_50: Number(r.req_indirect_bc_50 ?? 0)
+        }));
+      }
+    }
+
+    function computeActiveLevelBadge(balNum, profileVipLvl, teamStats = latestTeamSummary) {
+      const sorted = [...dbVipLevels].sort((a, b) => a.level - b.level);
+      let qualified = null;
+
+      for (const lvl of sorted) {
+        const minBal = Number(lvl.min_balance ?? 20);
+        const meetsReqs =
+          balNum >= minBal &&
+          teamStats.validA_50 >= Number(lvl.req_direct_a_50 ?? 0) &&
+          teamStats.validA_100 >= Number(lvl.req_direct_a_100 ?? 0) &&
+          teamStats.validA_200 >= Number(lvl.req_direct_a_200 ?? 0) &&
+          teamStats.validBC_20 >= Number(lvl.req_indirect_bc_20 ?? 0) &&
+          teamStats.validBC_50 >= Number(lvl.req_indirect_bc_50 ?? 0);
+
+        if (meetsReqs) qualified = lvl;
+      }
+
+      if (qualified) {
+        return {
+          level: Math.min(6, Math.max(1, Number(qualified.level) || 1)),
+          pct: 100,
+          active: true
+        };
+      }
+
+      const fallbackLvlNum = Math.min(6, Math.max(1, Number(profileVipLvl || 1)));
+      const targetPlan = sorted.find(l => l.level === fallbackLvlNum) || sorted[0] || { min_balance: 20 };
+      const targetBal = Math.max(1, Number(targetPlan.min_balance || 20));
+      const rawPct = Math.min(100, Math.max(0, Math.round((balNum / targetBal) * 100)));
+      return {
+        level: fallbackLvlNum,
+        pct: balNum >= targetBal ? 100 : rawPct,
+        active: balNum >= targetBal
+      };
+    }
+
+    async function fetchDbProfile(user) {
+      let { data: profile, error } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (error) console.error("Profile fetch error:", error);
+
+      const rawUid = profile?.uid && String(profile.uid).trim() && String(profile.uid).trim() !== "-"
+        ? String(profile.uid).trim()
+        : null;
+
+      const rawRef = (profile?.referral_code || profile?.ref_code) &&
+        String(profile.referral_code || profile.ref_code).trim() &&
+        String(profile.referral_code || profile.ref_code).trim() !== "-"
+        ? String(profile.referral_code || profile.ref_code).trim().toUpperCase()
+        : null;
+
+      const uname = profile?.username || profile?.full_name || user.user_metadata?.username || user.email.split('@')[0];
+      const finalUid = rawUid || fallbackUidFromId(user.id);
+      const finalRefCode = rawRef || fallbackRefCodeFromId(user.id, uname);
+
+      if (profile && (!rawUid || !rawRef)) {
+        try {
+          const { data: updatedProfile } = await supabaseClient
+            .from('profiles')
+            .update({ uid: finalUid, referral_code: finalRefCode })
+            .eq('id', user.id)
+            .select('*')
+            .maybeSingle();
+
+          if (updatedProfile) profile = updatedProfile;
+        } catch (uErr) {
+          console.warn("Profile identity auto-save warning:", uErr);
+        }
+      }
+
+      return {
+        profile,
+        dbUid: (profile?.uid && String(profile.uid).trim()) || finalUid,
+        dbRefCode: ((profile?.referral_code || profile?.ref_code) && String(profile.referral_code || profile.ref_code).trim().toUpperCase()) || finalRefCode
+      };
+    }
+
+    async function syncIncomesSnapshot(userId, profile) {
+      if (!userId) return profile;
+      try {
+        const { data: incRows, error } = await supabaseClient
+          .from('incomes')
+          .select('*')
+          .eq('user_id', userId);
+
+        if (error || !Array.isArray(incRows) || incRows.length === 0) return profile;
+
+        const todayUtc = new Date().toISOString().slice(0, 10);
+        let incDaily = 0, incReferral = 0, incRewards = 0, incTeam = 0, incSalary = 0, incTotal = 0;
+
+        for (const r of incRows) {
+          const amt = parseFloat(r.amount ?? r.income_amount ?? 0) || 0;
+          const kind = String(r.income_type || r.type || r.category || '').toLowerCase();
+          const rowDay = String(r.utc_day || (r.created_at ? String(r.created_at).slice(0, 10) : '')).slice(0, 10);
+
+          incTotal += amt;
+          if ((kind.includes('daily') || kind.includes('trade')) && rowDay === todayUtc) incDaily += amt;
+          else if (kind.includes('ref') || kind.includes('bonus')) incReferral += amt;
+          else if (kind.includes('reward') || kind.includes('promo')) incRewards += amt;
+          else if (kind.includes('team') || kind.includes('comm')) incTeam += amt;
+          else if (kind.includes('salary')) incSalary += amt;
+        }
+
+        return {
+          ...profile,
+          daily_profit: Math.max(parseFloat(profile?.daily_profit || 0), incDaily),
+          daily_profit_utc_date: incDaily > 0 ? todayUtc : profile?.daily_profit_utc_date,
+          referral_income: Math.max(parseFloat(profile?.referral_income ?? profile?.bonus_income ?? 0), incReferral),
+          rewards_income: Math.max(parseFloat(profile?.rewards_income || 0), incRewards),
+          team_commission: Math.max(parseFloat(profile?.team_commission || 0), incTeam),
+          salary_income: Math.max(parseFloat(profile?.salary_income || 0), incSalary),
+          total_profit: Math.max(parseFloat(profile?.total_profit ?? profile?.total_income ?? 0), incTotal)
+        };
+      } catch (e) {
+        return profile;
+      }
+    }
+
+    function applyIncomeStatsToUi(profile) {
+      const todayUtc = new Date().toISOString().slice(0, 10);
+      const isDailyToday = !profile?.daily_profit_utc_date || profile.daily_profit_utc_date === todayUtc;
+      const dailyProfit = isDailyToday ? parseFloat(profile?.daily_profit || 0) : 0;
+      const referrals = parseFloat(profile?.referral_income ?? profile?.bonus_income ?? 0);
+      const rewards = parseFloat(profile?.rewards_income || 0);
+      const teamComm = parseFloat(profile?.team_commission || 0);
+      const salary = parseFloat(profile?.salary_income || 0);
+      const totalProfit = parseFloat(profile?.total_profit ?? profile?.total_income ?? 0);
+      const balNum = parseFloat(profile?.balance ?? profile?.wallet_balance ?? 0);
+
+      document.getElementById('userBalance').textContent = `$${balNum.toFixed(2)} USDT`;
+      document.getElementById('statDailyProfit').textContent = `$${dailyProfit.toFixed(2)}`;
+      document.getElementById('statReferrals').textContent = `$${referrals.toFixed(2)}`;
+      document.getElementById('statRewards').textContent = `$${rewards.toFixed(2)}`;
+      document.getElementById('statTeamComm').textContent = `$${teamComm.toFixed(2)}`;
+      document.getElementById('statSalary').textContent = `$${salary.toFixed(2)}`;
+      document.getElementById('statTotalProfit').textContent = `$${totalProfit.toFixed(2)}`;
+
+      const badgeState = computeActiveLevelBadge(balNum, profile?.vip_level ?? profile?.level ?? 1, latestTeamSummary);
+      const dashBox = document.getElementById('dashLevelBox');
+      const dashCrest = document.getElementById('dashVipCrest');
+      const drawerCrest = document.getElementById('drawerVipCrest');
+      const drawerPct = document.getElementById('drawerLevelPercent');
+
+      applyLevelCrest(dashCrest, badgeState.level, 'dash');
+      applyLevelCrest(drawerCrest, badgeState.level, 'drawer');
+
+      document.getElementById('dashLevelFill').style.width = `${badgeState.pct}%`;
+      document.getElementById('dashLevelPercent').textContent = `${badgeState.pct}%`;
+
+      if (dashBox) dashBox.classList.toggle('plan-active', badgeState.active);
+      if (drawerPct) drawerPct.textContent = `${badgeState.pct}%`;
+    }
+
+    async function loadAndRenderTeam(userId, triggerPopup = false) {
+      const { data: teamRows, error } = await supabaseClient
+        .from('team_history')
+        .select('*')
+        .eq('sponsor_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error("team_history fetch error:", error);
+        document.getElementById('teamHistoryTbody').innerHTML =
+          `<tr><td colspan="5" style="padding:18px; color:#dc2626;">Error loading team history: ${escapeHtml(error.message)}</td></tr>`;
+        if (triggerPopup) showDebugAlert("❌ Team History Query Error", error.message);
+        return [];
+      }
+
+      const rows = Array.isArray(teamRows) ? teamRows : [];
+
+      let regA = 0, valA = 0, regB = 0, valB = 0, regC = 0, valC = 0;
+      let vA20 = 0, vA50 = 0, vA100 = 0, vA200 = 0, vBC20 = 0, vBC50 = 0;
+
+      const tbody = document.getElementById('teamHistoryTbody');
+      tbody.innerHTML = '';
+
+      if (rows.length > 0) {
+        rows.forEach(row => {
+          const tier = String(row.tier || 'A').toUpperCase();
+          const depositAmt = parseFloat(row.member_deposit ?? row.deposit_amount ?? 0);
+          const isValidMember = (row.is_valid === true) || (depositAmt >= 20);
+
+          if (tier === 'A') {
+            regA++;
+            if (isValidMember) {
+              valA++; vA20++;
+              if (depositAmt >= 50) vA50++;
+              if (depositAmt >= 100) vA100++;
+              if (depositAmt >= 200) vA200++;
+            }
+          } else if (tier === 'B') {
+            regB++;
+            if (isValidMember) { valB++; vBC20++; if (depositAmt >= 50) vBC50++; }
+          } else if (tier === 'C') {
+            regC++;
+            if (isValidMember) { valC++; vBC20++; if (depositAmt >= 50) vBC50++; }
+          }
+
+          const badgeClass = tier === 'A' ? 'team-badge-a' : (tier === 'B' ? 'team-badge-b' : 'team-badge-c');
+          const validHtml = isValidMember
+            ? `<td style="color:#15803d; font-weight:900;">Yes</td>`
+            : `<td style="color:#dc2626; font-weight:800;">No</td>`;
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${escapeHtml(row.member_username || 'Member')}</td>
+            <td><span class="${badgeClass}">${escapeHtml(tier)}</span></td>
+            ${validHtml}
+            <td style="color:#15803d; font-weight:900; font-size:clamp(10px, 2.7vw, 11.5px);">$${depositAmt.toFixed(2)}</td>
+            <td>${escapeHtml(formatDateTime(row.created_at))}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } else {
+        tbody.innerHTML = `<tr><td colspan="5" style="padding:18px; color:#64748b;">No team members registered yet.</td></tr>`;
+      }
+
+      latestTeamSummary = {
+        validA_20: vA20, validA_50: vA50, validA_100: vA100, validA_200: vA200,
+        validBC_20: vBC20, validBC_50: vBC50
+      };
+
+      const totalReg = regA + regB + regC;
+      const totalVal = valA + valB + valC;
+
+      document.getElementById('totalRegTeam').textContent = totalReg;
+      document.getElementById('totalValidTeam').textContent = totalVal;
+      document.getElementById('regDirectA').textContent = regA;
+      document.getElementById('valDirectA').textContent = valA;
+      document.getElementById('regDirectB').textContent = regB;
+      document.getElementById('valDirectB').textContent = valB;
+      document.getElementById('regDirectC').textContent = regC;
+      document.getElementById('valDirectC').textContent = valC;
+
+      if (currentUserProfile) applyIncomeStatsToUi(currentUserProfile);
+
+      const historySummary = rows.length > 0
+        ? rows.map((r, idx) => `${idx + 1}. ${r.member_username || 'Member'} | Tier ${String(r.tier || 'A').toUpperCase()} | Valid: ${((r.is_valid === true) || parseFloat(r.member_deposit ?? 0) >= 20) ? 'Yes' : 'No'} | $${parseFloat(r.member_deposit ?? 0).toFixed(2)}`).join("\n")
+        : "No rows found in team_history for this sponsor.";
+
+      const alertText =
+        `Sponsor ID: ${userId}\n` +
+        `Total Register Team: ${totalReg} | Total Valid: ${totalVal}\n` +
+        `Direct A: ${regA} (Valid ${valA}) | B: ${regB} (Valid ${valB}) | C: ${regC} (Valid ${valC})\n` +
+        `Rows Count: ${rows.length}\n\n` +
+        `--- Team History ---\n${historySummary}`;
+
+      lastTeamAlertText = alertText;
+      if (triggerPopup) showDebugAlert("🔔 Team Count & History Loaded", alertText);
+
+      return rows;
+    }
+
+    function subscribeRealtimeTeam(userId) {
+      if (realtimeTeamChannel) {
+        try { supabaseClient.removeChannel(realtimeTeamChannel); } catch (e) {}
+      }
+      realtimeTeamChannel = supabaseClient
+        .channel(`team_history_${userId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'team_history', filter: `sponsor_id=eq.${userId}` },
+          () => { loadAndRenderTeam(userId, false); }
+        )
+        .subscribe();
+
+      if (realtimeProfileChannel) {
+        try { supabaseClient.removeChannel(realtimeProfileChannel); } catch (e) {}
+      }
+      realtimeProfileChannel = supabaseClient
+        .channel(`profiles_income_${userId}`)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` },
+          async (payload) => {
+            if (payload?.new) {
+              const merged = { ...(currentUserProfile || {}), ...payload.new };
+              currentUserProfile = await syncIncomesSnapshot(userId, merged);
+              applyIncomeStatsToUi(currentUserProfile);
+            }
+          }
+        )
+        .subscribe();
+
+      if (!realtimeVipChannel) {
+        realtimeVipChannel = supabaseClient
+          .channel('public:vip_levels:dashboard')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'vip_levels' },
+            async () => {
+              await loadVipLevelsFromDb();
+              if (currentUserProfile) applyIncomeStatsToUi(currentUserProfile);
+            }
+          )
+          .subscribe();
+      }
+
+      if (realtimeIncomesChannel) {
+        try { supabaseClient.removeChannel(realtimeIncomesChannel); } catch (e) {}
+      }
+      realtimeIncomesChannel = supabaseClient
+        .channel(`public:incomes:dashboard:${userId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'incomes', filter: `user_id=eq.${userId}` },
+          async () => {
+            if (currentUserProfile) {
+              currentUserProfile = await syncIncomesSnapshot(userId, currentUserProfile);
+              applyIncomeStatsToUi(currentUserProfile);
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    async function loadUserData() {
+      const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+
+      if (!session || sessionError) {
+        window.location.replace("login.html");
+        return;
+      }
+
+      const user = session.user;
+      currentAuthUser = user;
+      currentAuthUserId = user.id;
+
+      const [, profileBundle, , , syncedIncomes] = await Promise.all([
+        loadVipLevelsFromDb(),
+        fetchDbProfile(user),
+        loadAndRenderTeam(user.id, false),
+        loadAnnouncements(),
+        syncIncomesSnapshot(user.id, {})
+      ]);
+
+      const { profile, dbUid, dbRefCode } = profileBundle;
+
+      const username = profile?.username || profile?.full_name || user.user_metadata?.username || user.email.split('@')[0];
+      const email = profile?.email || user.email;
+      const countryCode = profile?.country_code || profile?.country || user.user_metadata?.country_code || '+92';
+      const phoneNo = profile?.phone_no || profile?.phone || user.user_metadata?.phone_no || 'Not Provided';
+      const createdAt = profile?.created_at || user.created_at;
+
+      currentUserProfile = { ...(profile || {}), ...(syncedIncomes || {}) };
+      loadSavedAvatar(user.id, currentUserProfile, user);
+      loadSavedGoogleAuth(user.id, currentUserProfile, user);
+
+      applyIncomeStatsToUi(currentUserProfile);
+
+      document.getElementById('drawerUserName').textContent = username;
+      document.getElementById('drawerUserUid').textContent = dbUid;
+      document.getElementById('refLinkInput').value = `https://abi3090-web.github.io/signup.html?ref=${dbRefCode}`;
+
+      document.getElementById('infoUserName').textContent = username;
+      document.getElementById('infoUserUid').textContent = dbUid;
+      document.getElementById('infoUserEmail').textContent = email;
+      document.getElementById('infoCountryCode').textContent = countryCode;
+      document.getElementById('infoPhoneNo').textContent = phoneNo;
+      document.getElementById('infoRefCode').textContent = dbRefCode;
+      document.getElementById('infoCreatedAt').textContent = formatDateTime(createdAt);
+
+      subscribeRealtimeTeam(user.id);
+      subscribeRealtimeAnnouncements();
+    }
+
+    loadUserData();
+  </script>
+</body>
+</html>
